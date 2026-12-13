@@ -1,0 +1,58 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+.test-build
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+# Environment files and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Project backups
+*_HANDOFF.zip
+*_CHECKPOINT.zip
+COMMUNITY_CONNECTION_*.zip
+
+# Temporary files
+*.tmp
+.cache/
+# Game backups and archives
+*.zip
+*.zip.sha256
+
+# Local development files
+screenshot.png
+log.js
+
+# Sensitive files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json

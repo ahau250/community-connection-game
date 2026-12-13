@@ -1,0 +1,53 @@
+{
+  "projectName": "Community Connection",
+  "checkpointDate": "2026-12-12",
+  "engine": {
+    "phaser": "4.0.0",
+    "typescript": "5.7.3",
+    "typescriptDeclared": "~5.7.2",
+    "vite": "6.4.6",
+    "viteDeclared": "^6.3.1",
+    "node": "v26.15.0",
+    "npm": "11.21.5"
+  },
+  "git": {
+    "available": false,
+    "initialized": false,
+    "branch": null,
+    "commitHash": null,
+    "repositoryUrl": null,
+    "remoteBackupVerified": false,
+    "status": "not verified; git executable unavailable and no .git directory exists"
+  },
+  "validation": {
+    "tests": { "command": "npm.cmd test", "status": "passed", "passed": 13, "failed": 0 },
+    "typescript": { "command": "npm.cmd exec tsc -- --noEmit", "status": "passed" },
+    "productionBuild": { "command": "npm.cmd run build-nolog", "status": "passed" },
+    "securityAudit": { "command": "npm.cmd audit", "status": "passed", "vulnerabilities": { "info": 0, "low": 0, "moderate": 0, "high": 0, "critical": 0 }, "dependencyRecords": 78 },
+    "browserSmoke": "mode title selection started Town Square and Mayor introduction; four-icon HUD and Town Hall/progress board rendered; focused-mode HUD route hint remained stale in Town Hall; complete story routes not verified"
+  },
+  "zip": {
+    "fileName": "COMMUNITY_CONNECTION_PROJECT_CHECKPOINT.zip",
+    "path": "project-root/COMMUNITY_CONNECTION_PROJECT_CHECKPOINT.zip",
+    "sizeBytes": null,
+    "createdAt": "2026-12-12",
+    "sha256": "see adjacent COMMUNITY_CONNECTION_PROJECT_CHECKPOINT.zip.sha256 sidecar; a ZIP cannot contain its own final digest without changing that digest",
+    "sizeAndChecksumSidecar": "COMMUNITY_CONNECTION_PROJECT_CHECKPOINT.zip.sha256",
+    "status": "created and verified; exact size and checksum are recorded in the adjacent sidecar"
+  },
+  "knownCriticalIssues": [],
+  "knownHighIssues": [
+    "Full/focused routes have not received representative manual playtests.",
+    "GitHub checkpoint is blocked because Git is unavailable in this environment."
+  ],
+  "documentationFiles": [
+    "docs/handoff/PROJECT_STATUS.md",
+    "docs/handoff/GAMEPLAY_INVENTORY.md",
+    "docs/handoff/TECHNICAL_ARCHITECTURE.md",
+    "docs/handoff/CONTENT_INTEGRATION_GUIDE.md",
+    "docs/handoff/DEVELOPMENT_RECOMMENDATIONS.md",
+    "docs/handoff/BUILD_AND_RUN_GUIDE.md",
+    "docs/handoff/KNOWN_ISSUES.md",
+    "docs/handoff/HANDOFF_MANIFEST.json"
+  ]
+}

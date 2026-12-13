@@ -1,0 +1,27 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "module": "CommonJS",
+        "moduleResolution": "Node",
+        "lib": ["ES2020", "DOM"],
+        "allowImportingTsExtensions": false,
+        "noEmit": false,
+        "outDir": ".test-build",
+        "rootDir": "src"
+    },
+    "include": [
+        "src/game/state/GameState.ts",
+        "src/game/state/WorldMap.ts",
+        "src/game/state/WorldSave.ts",
+        "src/game/content/GameContent.ts",
+            "src/game/content/ProductExperienceContent.ts",
+        "src/game/systems/GameEvents.ts",
+        "src/game/systems/QuestEngine.ts",
+        "src/game/systems/DialogueEngine.ts",
+        "src/game/systems/ToolCatalog.ts",
+        "src/game/systems/MinigameFramework.ts",
+        "src/game/systems/CommunityProgress.ts",
+        "src/game/systems/AchievementSystem.ts",
+        "src/game/systems/WorldObjectState.ts"
+    ]
+}
