@@ -33,7 +33,7 @@ export class QuestJournal {
         const active = this.session.quests.list('active');
         const available = this.session.quests.list('available');
         const completed = this.session.quests.list('completed');
-        const lines: string[] = [`MAIN FESTIVAL: Connect ${COMMUNITY_ROLE_LABELS.supports}, ${COMMUNITY_ROLE_LABELS.businesses}, ${COMMUNITY_ROLE_LABELS.banks}, and ${COMMUNITY_ROLE_LABELS.partnerships}.`, '', 'ACTIVE'];
+        const lines: string[] = [`COMMUNITY FESTIVAL: Connect ${COMMUNITY_ROLE_LABELS.supports}, ${COMMUNITY_ROLE_LABELS.businesses}, ${COMMUNITY_ROLE_LABELS.banks}, and ${COMMUNITY_ROLE_LABELS.partnerships}.`, '', 'ACTIVE'];
         if (!active.length) lines.push('No active quests.');
         for (const quest of active) {
             lines.push(quest.title);

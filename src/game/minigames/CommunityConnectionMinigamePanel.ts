@@ -4,6 +4,7 @@ import { COMMUNITY_ROLE_LABELS } from '../content/CommunityTerminology';
 import {
     DEFAULT_PROSPECT_FILTERS, filterProspectBusinesses, filterTownicaBusinesses,
     findGardenStory, getMarketReportProgress, GIVING_STORIES, MARKET_MAKEUP_CARDS,
+    ADDITIONAL_PRODUCT_EXPERIENCES,
     MARKET_MAKEUP_GEOGRAPHY, PROSPECT_BUSINESSES,
     TOWNICA_CATEGORIES, TOWNICA_SUBCATEGORIES,
     type ProspectFilters
@@ -30,6 +31,7 @@ export class CommunityConnectionMinigamePanel {
     private prospectFilterMenu: keyof ProspectFilters | null = null;
     private selectedProspectId = '';
     private selectedStoryId = '';
+        private selectedActivityCardId = '';
     private currentChoices: Choice[] = [];
     private currentChoiceHandler: ((choiceId: string) => void) | null = null;
 
@@ -50,6 +52,7 @@ export class CommunityConnectionMinigamePanel {
         this.prospectFilterMenu = null;
         this.selectedProspectId = '';
         this.selectedStoryId = '';
+            this.selectedActivityCardId = '';
         this.onResult = onResult;
         this.renderFrame();
     }
@@ -76,6 +79,7 @@ export class CommunityConnectionMinigamePanel {
         else if (this.minigameId === 'minigame.market_evidence') this.renderMarket();
         else if (this.minigameId === 'minigame.prospect_match') this.renderProspect();
         else if (this.minigameId === 'minigame.festival_match') this.renderFestival();
+        else if (ADDITIONAL_PRODUCT_EXPERIENCES[this.minigameId]) this.renderAdditionalProductExperience();
         else this.finish({ status: 'cancelled' });
 
         this.push(this.scene.add.text(480, 526, 'ESC cancels  /  Choose again any time', {
@@ -267,6 +271,73 @@ export class CommunityConnectionMinigamePanel {
                 this.selectedStoryId = id;
                 this.renderFrame();
             });
+        }
+    }
+
+    private renderAdditionalProductExperience (): void {
+        const activity = ADDITIONAL_PRODUCT_EXPERIENCES[this.minigameId];
+        if (!activity) return;
+        this.pushTitle(activity.title);
+        this.pushTag('FICTIONAL / PLACEHOLDER CONTENT', 774, 119, '#f0d98f');
+        this.pushPrompt(activity.notice, 174);
+
+        if (activity.layout === 'gears') {
+            const centers = [220, 350, 480, 610, 740];
+            activity.cards.forEach((card, index) => {
+                const diameter = card.size === 'largest' ? 78 : card.size === 'second-largest' ? 66 : 52;
+                const x = centers[index];
+                const y = 320;
+                const teeth = this.scene.add.graphics().setScrollFactor(0).setDepth(122);
+                teeth.fillStyle(card.id === this.selectedActivityCardId ? 0x86aa73 : 0x607d63);
+                for (let tooth = 0; tooth < 8; tooth += 1) {
+                    const angle = tooth * Math.PI / 4;
+                    const toothX = x + Math.cos(angle) * (diameter / 2 + 5);
+                    const toothY = y + Math.sin(angle) * (diameter / 2 + 5);
+                    teeth.fillRect(toothX - 4, toothY - 4, 8, 8);
+                }
+                this.push(teeth);
+                const gear = this.scene.add.circle(x, y, diameter / 2,
+                    card.id === this.selectedActivityCardId ? 0x86aa73 : 0x496a50)
+                    .setStrokeStyle(3, 0xe8c878).setScrollFactor(0).setDepth(123)
+                    .setInteractive({ useHandCursor: true });
+                gear.on('pointerdown', () => {
+                    this.selectedActivityCardId = card.id;
+                    this.renderFrame();
+                });
+                this.push(gear);
+                this.push(this.scene.add.text(x, y + diameter / 2 + 17, card.title, {
+                    fontFamily: 'Trebuchet MS, sans-serif', fontSize: '10px', color: '#fff4d5',
+                    wordWrap: { width: 110 }, align: 'center'
+                }).setOrigin(0.5).setScrollFactor(0).setDepth(124));
+            });
+        } else {
+            activity.cards.forEach((card, index) => {
+                const y = 248 + index * 75;
+                const selected = this.selectedActivityCardId === card.id;
+                this.pushCard(480, y, 560, 66, selected ? 0x496a50 : 0x2d443e, selected ? 0xe8c878 : 0x718a73);
+                this.pushText(card.title, 220, y - 22, 12, '#fff4d5', true, 510);
+                this.pushWrappedText(selected ? card.detail : 'Select to inspect this demonstration item.', 220, y - 2, 510, 11,
+                    selected ? '#f0d98f' : '#c6d6bf');
+                const hitTarget = this.scene.add.rectangle(480, y, 560, 66, 0xffffff, 0.001)
+                    .setScrollFactor(0).setDepth(124).setInteractive({ useHandCursor: true });
+                hitTarget.on('pointerdown', () => {
+                    this.selectedActivityCardId = card.id;
+                    this.renderFrame();
+                });
+                this.push(hitTarget);
+            });
+        }
+
+        const selected = activity.cards.find((card) => card.id === this.selectedActivityCardId);
+        this.setKeyboardChoices(activity.cards.map((card) => ({ id: card.id, label: card.title })), (id) => {
+            this.selectedActivityCardId = id;
+            this.renderFrame();
+        });
+        if (selected) {
+            this.pushWrappedText(selected.detail, 210, 447, 540, 11, '#f0d98f');
+            this.renderChoices([{ id: 'finish_activity', label: activity.finishLabel }], (id) => {
+                if (id === 'finish_activity') this.finish({ status: 'success', score: 1 });
+            }, 490, 520, 34, 12);
         }
     }
 

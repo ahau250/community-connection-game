@@ -1,5 +1,6 @@
-export type SceneKey = 'TownSquare' | 'TownHall' | 'Riverside' | 'MainStreet' | 'FinancialDistrict' | 'CivicGardens';
 import { COMMUNITY_ROLE_LABELS } from '../content/CommunityTerminology';
+
+export type SceneKey = 'TownSquare' | 'TownHall' | 'Riverside' | 'MainStreet' | 'FinancialDistrict' | 'CivicGardens' | 'BuildingInterior';
 
 export type Direction = 'left' | 'right' | 'top' | 'bottom';
 export type SpawnSide = Direction | 'center';
@@ -12,20 +13,33 @@ export interface ExitLink {
 
 export interface RegionConfig {
     key: SceneKey;
+    locationId?: string;
     name: string;
     subtitle: string;
     ground: number;
     accent: number;
     exits: ExitLink[];
+    width?: number;
+    height?: number;
 }
 
 export const WORLD_WIDTH = 1600;
 export const WORLD_HEIGHT = 1120;
 export const WORLD_SCENES: SceneKey[] = [
-    'TownSquare', 'TownHall', 'Riverside', 'MainStreet', 'FinancialDistrict', 'CivicGardens'
+    'TownSquare', 'TownHall', 'Riverside', 'MainStreet', 'FinancialDistrict', 'CivicGardens', 'BuildingInterior'
 ];
 
-export const REGIONS: Record<Exclude<SceneKey, 'TownSquare' | 'TownHall'>, RegionConfig> = {
+export const SCENE_DISPLAY_NAMES: Record<SceneKey, string> = {
+    TownSquare: 'Town Square',
+    TownHall: 'Town Hall',
+    Riverside: 'Riverside',
+    MainStreet: 'Main Street',
+    FinancialDistrict: 'Harbor Community Bank',
+    CivicGardens: 'Civic Gardens',
+    BuildingInterior: 'Building Interior'
+};
+
+export const REGIONS: Record<Exclude<SceneKey, 'TownSquare' | 'TownHall' | 'BuildingInterior'>, RegionConfig> = {
     Riverside: {
         key: 'Riverside', name: 'Riverside', subtitle: COMMUNITY_ROLE_LABELS.supports,
         ground: 0x4b8b79, accent: 0x35afc8,
@@ -37,9 +51,9 @@ export const REGIONS: Record<Exclude<SceneKey, 'TownSquare' | 'TownHall'>, Regio
         exits: [{ direction: 'left', target: 'TownSquare', spawn: 'right' }]
     },
     FinancialDistrict: {
-        key: 'FinancialDistrict', name: 'Financial District', subtitle: COMMUNITY_ROLE_LABELS.banks,
+        key: 'FinancialDistrict', name: 'Harbor Community Bank', subtitle: COMMUNITY_ROLE_LABELS.banks,
         ground: 0x625776, accent: 0x693eb0,
-        exits: [{ direction: 'top', target: 'TownSquare', spawn: 'bottom' }]
+        exits: [], width: 960, height: 640
     },
     CivicGardens: {
         key: 'CivicGardens', name: 'Civic Gardens', subtitle: COMMUNITY_ROLE_LABELS.partnerships,
@@ -48,13 +62,13 @@ export const REGIONS: Record<Exclude<SceneKey, 'TownSquare' | 'TownHall'>, Regio
     }
 };
 
-export function spawnPosition (side: SpawnSide): { x: number; y: number } {
-    const inset = 180;
+export function spawnPosition (side: SpawnSide, width = WORLD_WIDTH, height = WORLD_HEIGHT): { x: number; y: number } {
+    const inset = Math.min(180, width / 4, height / 4);
     switch (side) {
-        case 'left': return { x: inset, y: WORLD_HEIGHT / 2 };
-        case 'right': return { x: WORLD_WIDTH - inset, y: WORLD_HEIGHT / 2 };
-        case 'top': return { x: WORLD_WIDTH / 2, y: inset };
-        case 'bottom': return { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT - inset };
-        default: return { x: WORLD_WIDTH / 2 - 240, y: WORLD_HEIGHT / 2 };
+        case 'left': return { x: inset, y: height / 2 };
+        case 'right': return { x: width - inset, y: height / 2 };
+        case 'top': return { x: width / 2, y: inset };
+        case 'bottom': return { x: width / 2, y: height - inset };
+        default: return { x: width / 2 - Math.min(240, width / 4), y: height / 2 };
     }
 }

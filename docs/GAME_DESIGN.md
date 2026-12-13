@@ -12,7 +12,7 @@ ACC Town is a cozy 2D pixel-art browser adventure made with Phaser and TypeScrip
 - The world is interconnected by walkable scene boundaries.
 - Riverside is cyan (`#35AFC8`) and represents Local Supporters; Main Street is red (`#D41E3D`) and represents Local Businesses; Financial District is purple (`#693EB0`) and represents Community Banks; Civic Gardens is yellow (`#F3BE38`) and represents Community Partners.
 - Town Square connects to all four neighborhoods. Town Hall is accessible from Town Square and functions as the home/progress hub.
-- Use only ACC products that have been verified and approved. Do not invent capabilities, pricing, or benefits. No ACC product content is currently in this prototype.
+- Use only ACC products that have been verified and approved. Do not invent capabilities, pricing, or benefits. Product interfaces in this placeholder build use fictional demonstration content and do not claim verified ACC report values or product capabilities.
 - Do not add day/night cycles, NPC schedules, combat, multiplayer, or complex economies.
 - Preserve approved artwork and design decisions. Use clearly marked temporary graphics only where production artwork is unavailable.
 

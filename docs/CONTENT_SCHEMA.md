@@ -1,6 +1,7 @@
 # Content Schema
+Current package ownership: `GameContent.ts` contains the core and Phase 2 packages; `Phase3Content.ts` contains the added cast, interiors, interactions, and activities; `ProductExperienceContent.ts` contains fictional report/business/story data. `CONTENT_PACKAGES` merges them for runtime validation. Stable IDs and save keys are preserved.
 
-Content uses typed TypeScript data modules. Stable IDs are the references; display names may change. Current engine contracts and test fixture shapes live in `src/game/content/GameContent.ts`. Add approved content as a separate module, then register its locations, characters, quests, conversations, tools, minigames, world objects, achievements, discoveries, and festival contributions in `CONTENT_PACKAGES`. Do not edit scene logic for ordinary story data.
+Content uses typed TypeScript data modules. Stable IDs are the references; display names may change. Core and Phase 2 registries are in `src/game/content/GameContent.ts`; Phase 3 cast, interiors, scene interactions, discoveries, and additional activities are in `src/game/content/Phase3Content.ts`. Fictional product records and interface cards are in `src/game/content/ProductExperienceContent.ts`. Register packages through `CONTENT_PACKAGES` and validate them with the existing validation helpers. Keep scene IDs, quest IDs, and save keys stable.
 
 ## Add a Character and Conversation
 

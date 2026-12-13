@@ -3,6 +3,8 @@
 **Version:** 1.0, story prototype | **Status:** Implementation baseline; proposed dialogue and exact puzzle data are draft creative content, subject to approval | **Engine:** Existing Phaser + TypeScript + Vite project
 
 ## 0. Contract and non-negotiables
+> **Historical baseline:** This Phase 2 draft predates the current story corrections. For active gameplay, Nina owns Willow Cupcakery and investigates customer interest in business websites; Amara owns Petal & Pine Florals; Kai is a Community College business student, not a bank employee; Devon is President of Harbor Community Bank. The current source/data modules and `docs/handoff/CURRENT_PROJECT_REVIEW.md` supersede conflicting story details below.
+
 - Game title **Community Connection**; setting **ACC Town**; MOBI is the only moving character. Other characters and props are stationary.
 - The player physically traverses a hub and four boroughs; backgrounds remain locked and all interactive entities are independent replaceable assets.
 - Two play formats: **Full Community Connection** (all four boroughs; target 5–9 minutes, nominal 7) and **four role-specific journeys** (one borough each; target 2–3 minutes). No optional questlines in this prototype.

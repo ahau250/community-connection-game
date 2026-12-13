@@ -10,6 +10,7 @@ export class UtilityBelt {
     constructor (
         private readonly scene: Scene,
         private readonly selectedTool: () => string | null,
+        private readonly selectedMode: () => string | null,
         private readonly onSelect: (toolId: string, modeId?: string) => void
     ) {
         this.hud.push(scene.add.text(22, 20, 'MOBI  /  TEMP SPRITE', {
@@ -45,7 +46,23 @@ export class UtilityBelt {
 
     selectIndex (index: number): void {
         if (!this.open || index < 0 || index >= TOOLS.length) return;
-        this.onSelect(TOOLS[index].id, TOOLS[index].modes[0].id);
+        const tool = TOOLS[index];
+        const currentMode = tool.modes.find((mode) => mode.id === this.selectedMode()) ?? tool.modes[0];
+        this.selectModeIndex(index, tool.modes.indexOf(currentMode));
+    }
+
+    selectNextMode (index: number): void {
+        if (!this.open || index < 0 || index >= TOOLS.length) return;
+        const tool = TOOLS[index];
+        const currentIndex = tool.modes.findIndex((mode) => mode.id === this.selectedMode());
+        this.selectModeIndex(index, (currentIndex + 1) % tool.modes.length);
+    }
+
+    private selectModeIndex (toolIndex: number, modeIndex: number): void {
+        const tool = TOOLS[toolIndex];
+        const mode = tool?.modes[modeIndex];
+        if (!mode) return;
+        this.onSelect(tool.id, mode.id);
         this.close();
     }
 
@@ -76,19 +93,43 @@ export class UtilityBelt {
                 this.selectedTool() === tool.id ? 0x527e62 : 0x314942)
                 .setStrokeStyle(2, 0x9cae83).setScrollFactor(0).setDepth(107)
                 .setInteractive({ useHandCursor: true });
-            const label = this.scene.add.text(228, y, `${index + 1}. ${tool.displayName}  /  ${tool.modes[0].displayName}`, {
+            const label = this.scene.add.text(228, y, `${index + 1}. ${tool.displayName}`, {
                 fontFamily: 'Trebuchet MS, sans-serif', fontSize: '15px', color: '#fff4d5'
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(108)
                 .setInteractive({ useHandCursor: true });
             this.push(row);
             this.push(label);
+            if (tool.modes.length === 1) {
+                this.push(this.scene.add.text(720, y, tool.modes[0].displayName, {
+                    fontFamily: 'Trebuchet MS, sans-serif', fontSize: '11px', color: '#c6e8d1'
+                }).setOrigin(1, 0.5).setScrollFactor(0).setDepth(108));
+            } else {
+                tool.modes.forEach((mode, modeIndex) => {
+                    const modeButton = this.scene.add.rectangle(564 + modeIndex * 63, y, 58, 28,
+                        this.selectedMode() === mode.id ? 0x527e62 : 0x293d39)
+                        .setStrokeStyle(1, 0x9cae83).setScrollFactor(0).setDepth(108)
+                        .setInteractive({ useHandCursor: true });
+                    const modeLabel = this.scene.add.text(564 + modeIndex * 63, y, mode.displayName, {
+                        fontFamily: 'Trebuchet MS, sans-serif', fontSize: '9px', color: '#fff4d5',
+                        wordWrap: { width: 52 }, align: 'center'
+                    }).setOrigin(0.5).setScrollFactor(0).setDepth(109).setInteractive({ useHandCursor: true });
+                    const selectMode = (_pointer: unknown, _x: number, _y: number, event: { stopPropagation: () => void }): void => {
+                        event.stopPropagation();
+                        this.selectModeIndex(index, modeIndex);
+                    };
+                    modeButton.on('pointerdown', selectMode);
+                    modeLabel.on('pointerdown', selectMode);
+                    this.push(modeButton);
+                    this.push(modeLabel);
+                });
+            }
             this.push(this.scene.add.text(732, y, 'PLACEHOLDER', {
                 fontFamily: 'Trebuchet MS, sans-serif', fontSize: '10px', color: '#f0d98f'
             }).setOrigin(1, 0.5).setScrollFactor(0).setDepth(108));
             row.on('pointerdown', () => this.selectIndex(index));
             label.on('pointerdown', () => this.selectIndex(index));
         });
-        this.push(this.scene.add.text(480, 500, 'Choose with mouse or keys 1-5. ESC closes.', {
+        this.push(this.scene.add.text(480, 500, 'Choose with mouse or 1-5. SHIFT+1-5 cycles modes. ESC closes.', {
             fontFamily: 'Trebuchet MS, sans-serif', fontSize: '13px', color: '#c6d6bf'
         }).setOrigin(0.5).setScrollFactor(0).setDepth(108));
     }

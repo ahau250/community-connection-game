@@ -1,3 +1,5 @@
+import { SPROCKET_COMPONENTS } from './Phase3Content';
+
 export interface TownicaBusiness {
     id: string;
     name: string;
@@ -42,9 +44,9 @@ export interface MarketReportCard {
 export const MARKET_MAKEUP_GEOGRAPHY = 'Main Street';
 
 export const MARKET_MAKEUP_CARDS: MarketReportCard[] = [
-    { id: 'population', title: 'Population characteristics', finding: 'Fictional demonstration: this scenario describes a growing presence of families with children.' },
-    { id: 'households', title: 'Household characteristics', finding: 'Fictional demonstration: repeat requests for celebration cupcakes are increasing in this scenario.' },
-    { id: 'spending', title: 'Spending potential', finding: 'Fictional demonstration: the scenario suggests local spending may support specialty treats; validate before planning.' }
+    { id: 'population', title: 'Population characteristics', finding: 'Fictional demonstration: some residents in this scenario search online for local businesses before visiting.' },
+    { id: 'households', title: 'Household characteristics', finding: 'Fictional demonstration: some customers say a business website would help them check basic information before a visit.' },
+    { id: 'spending', title: 'Spending potential', finding: 'Fictional demonstration: no actual report values, demand estimate, or business outcome is provided.' }
 ];
 
 export function getMarketReportProgress (revealedCardIds: Iterable<string>): {
@@ -122,3 +124,85 @@ export const GIVING_STORIES: GivingStory[] = [
 export function findGardenStory (storyId: string): GivingStory | undefined {
     return GIVING_STORIES.find((story) => story.id === storyId && story.initiative === 'Riverside Community Garden');
 }
+
+export interface ProductExperienceCard {
+    id: string;
+    title: string;
+    detail: string;
+    size?: 'largest' | 'second-largest' | 'smallest';
+}
+
+export interface ProductExperienceContent {
+    title: string;
+    notice: string;
+    layout: 'cards' | 'gears';
+    cards: ProductExperienceCard[];
+    finishLabel: string;
+}
+
+export const ADDITIONAL_PRODUCT_EXPERIENCES: Record<string, ProductExperienceContent> = {
+    'minigame.townica_milo_presence': {
+        title: 'TOWNICA  /  LOCATION AND EVENT PREVIEW',
+        notice: 'Fictional demonstration. Preview location and event information; nothing is published or sent.',
+        layout: 'cards', finishLabel: 'Preview selected update',
+        cards: [
+            { id: 'milo.location', title: 'Today’s location', detail: 'Fictional update: Milo’s food truck is at Main Street Plaza today.' },
+            { id: 'milo.event', title: 'Upcoming event', detail: 'Fictional update: Milo plans to join the Community Festival.' }
+        ]
+    },
+    'minigame.competition_clarity': {
+        title: 'COMPETITION CLARITY  /  LOCATION COMPARISON',
+        notice: 'Fictional demonstration only. Compare context for Amara’s possible second location; no outcome is guaranteed.',
+        layout: 'cards', finishLabel: 'Review another planning question',
+        cards: [
+            { id: 'amara.nearby', title: 'Nearby florist presence', detail: 'Fictional demonstration: a few florists appear in public listings around this candidate area.' },
+            { id: 'amara.access', title: 'Customer access', detail: 'Fictional demonstration: compare transit, parking, and nearby destinations during further investigation.' },
+            { id: 'amara.market', title: 'Market Make-Up', detail: 'Fictional demonstration: review area characteristics alongside direct research before deciding.' }
+        ]
+    },
+    'minigame.townica_bank_branches': {
+        title: 'TOWNICA  /  BRANCH DIRECTORY PAMPHLET',
+        notice: 'Fictional branch records in a placeholder Townica directory.',
+        layout: 'cards', finishLabel: 'Review selected branch',
+        cards: [
+            { id: 'branch.harbor_main', title: 'Harbor Community Bank  /  Main Branch', detail: 'Fictional listing: 10 Harbor Way, ACC Town. Hours and contact information are demonstration text.' },
+            { id: 'branch.harbor_garden', title: 'Harbor Community Bank  /  Garden Branch', detail: 'Fictional listing: 2 Garden Lane, ACC Town. Hours and contact information are demonstration text.' }
+        ]
+    },
+    'minigame.townica_private_directory': {
+        title: 'PROPOSED  /  PRIVATE TOWNICA DIRECTORY',
+        notice: 'Concept preview only. A private chamber directory is proposed; this product capability is not confirmed.',
+        layout: 'cards', finishLabel: 'Close proposal preview',
+        cards: [
+            { id: 'directory.member', title: 'Member listing concept', detail: 'A mock entry for a chamber member. No private directory is created or published.' },
+            { id: 'directory.category', title: 'Member category concept', detail: 'A mock category filter for discussion. Availability requires product approval.' }
+        ]
+    },
+    'minigame.retail_banking_market': {
+        title: 'RETAIL BANKING MARKET REPORT',
+        notice: 'Fictional demonstration interface. No actual report values or branch recommendation is shown.',
+        layout: 'cards', finishLabel: 'Continue research planning',
+        cards: [
+            { id: 'retail.geography', title: 'Geographic patterns', detail: 'Review how branch locations relate to a selected area; demonstration data only.' },
+            { id: 'retail.behavior', title: 'Retail banking behavior', detail: 'Explore a fictional summary of behavior categories; validate with approved report data.' },
+            { id: 'retail.next', title: 'Further investigation', detail: 'Compare additional evidence before considering a location. This interface makes no recommendation.' }
+        ]
+    },
+    'minigame.sprocket_components': {
+        title: 'SPROCKET  /  FIVE INTERCONNECTED COMPONENTS',
+        notice: 'Placeholder model. Component descriptions and functionality await approved content.',
+        layout: 'gears', finishLabel: 'Close Sprocket overview',
+        cards: SPROCKET_COMPONENTS.map((component) => ({
+            id: component.id, title: component.label, detail: component.description, size: component.size
+        }))
+    },
+    'minigame.viziwebs_context': {
+        title: 'VIZIWEBS  /  WEBSITE CONTEXT',
+        notice: 'Fictional customer-interest notes only. This is not a website builder and does not publish a site.',
+        layout: 'cards', finishLabel: 'Review selected question',
+        cards: [
+            { id: 'website.hours', title: 'Hours and location', detail: 'Fictional demonstration: a customer asks where to find current business hours.' },
+            { id: 'website.information', title: 'Business information', detail: 'Fictional demonstration: a customer wants to read about a local business before visiting.' }
+        ]
+    }
+};

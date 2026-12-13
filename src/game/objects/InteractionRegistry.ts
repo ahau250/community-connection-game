@@ -9,6 +9,7 @@ export interface InteractionTarget {
     conversationId?: string;
     minigameId?: string;
     minigameReadyFlag?: string;
+    minigameCompleteFlag?: string;
     isCharacter?: boolean;
     action?: () => void;
 }

@@ -2,12 +2,13 @@ import { Scene, GameObjects, Input } from 'phaser';
 import { Mobi } from '../characters/Mobi';
 import { ALL_CHARACTERS, ALL_QUESTS } from '../content/GameContent';
 import { COMMUNITY_ROLE_LABELS } from '../content/CommunityTerminology';
+import { COMMUNITY_BOARD_COPY, PHASE3_WORLD_INTERACTIONS } from '../content/Phase3Content';
 import { DialogueBox } from '../dialogue/DialogueBox';
 import { CommunityConnectionMinigamePanel } from '../minigames/CommunityConnectionMinigamePanel';
 import { InteractionRegistry, type InteractionTarget } from '../objects/InteractionRegistry';
 import { gameSession } from '../state/GameSession';
 import {
-    WORLD_HEIGHT, WORLD_WIDTH, spawnPosition,
+    SCENE_DISPLAY_NAMES, WORLD_HEIGHT, WORLD_WIDTH, spawnPosition,
     type Direction, type ExitLink, type RegionConfig, type SpawnSide
 } from '../state/WorldMap';
 import { UtilityBelt } from '../ui/UtilityBelt';
@@ -20,6 +21,7 @@ interface SceneStartData {
     spawn?: SpawnSide;
     x?: number;
     y?: number;
+    interiorId?: string;
 }
 
 interface Obstacle {
@@ -30,7 +32,7 @@ interface Obstacle {
 }
 
 export abstract class WorldScene extends Scene {
-    protected readonly config: RegionConfig;
+    protected config: RegionConfig;
     protected backgroundLayer!: GameObjects.Container;
     protected objectLayer!: GameObjects.Container;
     protected characterLayer!: GameObjects.Container;
@@ -54,6 +56,10 @@ export abstract class WorldScene extends Scene {
         this.config = config;
     }
 
+    protected get worldWidth (): number { return this.config.width ?? WORLD_WIDTH; }
+    protected get worldHeight (): number { return this.config.height ?? WORLD_HEIGHT; }
+    protected get currentLocationId (): string { return this.config.locationId ?? gameSession.locationId(this.config.key); }
+
     create (data: SceneStartData = {}): void {
         this.obstacles.length = 0;
         this.backgroundLayer = this.add.container(0, 0).setDepth(0);
@@ -71,10 +77,10 @@ export abstract class WorldScene extends Scene {
             ? { x: data.x, y: data.y }
             : saved
                 ? { x: saved.x, y: saved.y }
-                : spawnPosition(data.spawn ?? 'center');
+                : spawnPosition(data.spawn ?? 'center', this.worldWidth, this.worldHeight);
         this.mobi = new Mobi(this, start.x, start.y);
         this.characterLayer.add(this.mobi);
-        this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+        this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
         this.cameras.main.startFollow(this.mobi, true, 0.09, 0.09);
         this.cameras.main.setZoom(1);
 
@@ -82,6 +88,7 @@ export abstract class WorldScene extends Scene {
         this.utilityBelt = new UtilityBelt(
             this,
             () => gameSession.state.selectedToolId,
+            () => gameSession.state.selectedToolModeId,
             (toolId, modeId) => {
                 gameSession.tools.select(toolId, modeId);
                 gameSession.persist();
@@ -110,32 +117,31 @@ export abstract class WorldScene extends Scene {
                 else if (this.victoryPanel.isOpen) this.victoryPanel.close();
                 return;
             }
-            if (event.key === 'Enter' || event.code === 'Space') {
-                if (this.dialogue.isOpen && this.dialogue.currentChoiceCount > 0) {
-                    this.dialogue.confirmSelection();
+            if (this.victoryPanel.isOpen) return;
+            const digitMatch = event.code.match(/(?:Digit|Numpad)([1-5])/);
+            const digitIndex = digitMatch ? Number(digitMatch[1]) - 1 : Number(event.key) - 1;
+            if (this.minigamePanel.isOpen) {
+                if (digitIndex >= 0 && digitIndex <= 3) this.minigamePanel.answerIndex(digitIndex);
+                return;
+            }
+            if (this.utilityBelt.isOpen) {
+                if (digitIndex >= 0 && digitIndex <= 4) {
+                    if (event.shiftKey) this.utilityBelt.selectNextMode(digitIndex);
+                    else this.utilityBelt.selectIndex(digitIndex);
                 }
+                return;
+            }
+            if (event.key === 'Enter' || event.code === 'Space') {
+                if (this.dialogue.isOpen && this.dialogue.currentChoiceCount > 0) this.dialogue.confirmSelection();
                 return;
             }
             if (event.key.toLowerCase() === 'e') {
                 if (this.dialogue.isOpen && this.dialogue.currentChoiceCount === 0) this.dialogue.close();
-                else if (!this.dialogue.isOpen && !this.utilityBelt.isOpen && !this.journal.isOpen
-                    && !this.minigamePanel.isOpen && !this.victoryPanel.isOpen) this.interact();
-                return;
-            }
-            if (this.victoryPanel.isOpen) return;
-            if (this.minigamePanel.isOpen) {
-                const index = Number(event.key) - 1;
-                if (index >= 0 && index <= 3) this.minigamePanel.answerIndex(index);
-                return;
-            }
-            if (this.utilityBelt.isOpen) {
-                const index = Number(event.key) - 1;
-                if (index >= 0 && index <= 4) this.utilityBelt.selectIndex(index);
+                else if (!this.dialogue.isOpen && !this.journal.isOpen) this.interact();
                 return;
             }
             if (this.dialogue.isOpen) {
-                const index = Number(event.key) - 1;
-                if (index >= 0 && index <= 3) this.dialogue.choose(index);
+                if (digitIndex >= 0 && digitIndex <= 3) this.dialogue.choose(digitIndex);
             }
         };
         this.input.keyboard!.on('keydown', keyboardHandler);
@@ -160,7 +166,7 @@ export abstract class WorldScene extends Scene {
                 this.progressHud.update();
             }
         });
-        gameSession.visitLocation(gameSession.locationId(this.config.key));
+        gameSession.visitLocation(this.currentLocationId);
         this.events.once('shutdown', this.onShutdown, this);
         this.savePosition();
     }
@@ -214,9 +220,9 @@ export abstract class WorldScene extends Scene {
     protected drawEnvironment (): void {
         const tiles = this.add.graphics();
         const tileSize = 64;
-        tiles.fillStyle(this.config.ground).fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-        for (let y = 0; y < WORLD_HEIGHT; y += tileSize) {
-            for (let x = 0; x < WORLD_WIDTH; x += tileSize) {
+        tiles.fillStyle(this.config.ground).fillRect(0, 0, this.worldWidth, this.worldHeight);
+        for (let y = 0; y < this.worldHeight; y += tileSize) {
+            for (let x = 0; x < this.worldWidth; x += tileSize) {
                 if ((x / tileSize + y / tileSize) % 2 === 0) {
                     tiles.fillStyle(0xffffff, 0.035).fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
                 }
@@ -224,10 +230,10 @@ export abstract class WorldScene extends Scene {
         }
         this.backgroundLayer.add(tiles);
         const path = this.add.graphics();
-        path.fillStyle(0xc8ad7b, 0.88).fillRect(0, WORLD_HEIGHT / 2 - 54, WORLD_WIDTH, 108);
-        path.fillStyle(0xc8ad7b, 0.88).fillRect(WORLD_WIDTH / 2 - 54, 0, 108, WORLD_HEIGHT);
-        path.fillStyle(0xe2c993, 0.52).fillRect(0, WORLD_HEIGHT / 2 - 5, WORLD_WIDTH, 10);
-        path.fillStyle(0xe2c993, 0.52).fillRect(WORLD_WIDTH / 2 - 5, 0, 10, WORLD_HEIGHT);
+        path.fillStyle(0xc8ad7b, 0.88).fillRect(0, this.worldHeight / 2 - 54, this.worldWidth, 108);
+        path.fillStyle(0xc8ad7b, 0.88).fillRect(this.worldWidth / 2 - 54, 0, 108, this.worldHeight);
+        path.fillStyle(0xe2c993, 0.52).fillRect(0, this.worldHeight / 2 - 5, this.worldWidth, 10);
+        path.fillStyle(0xe2c993, 0.52).fillRect(this.worldWidth / 2 - 5, 0, 10, this.worldHeight);
         this.backgroundLayer.add(path);
         this.drawExitLabels();
         this.addRegionHeading();
@@ -236,7 +242,7 @@ export abstract class WorldScene extends Scene {
     protected drawObjects (): void {
         const trim = this.add.graphics();
         trim.fillStyle(this.config.accent).fillRect(100, 100, 9, 180);
-        trim.fillStyle(this.config.accent).fillRect(WORLD_WIDTH - 109, WORLD_HEIGHT - 280, 9, 180);
+        trim.fillStyle(this.config.accent).fillRect(this.worldWidth - 109, this.worldHeight - 280, 9, 180);
         trim.fillStyle(0x263b37).fillRect(1120, 455, 122, 18);
         trim.fillStyle(0x8b684b).fillRect(1132, 473, 14, 38);
         trim.fillStyle(0x8b684b).fillRect(1216, 473, 14, 38);
@@ -245,42 +251,92 @@ export abstract class WorldScene extends Scene {
 
     protected registerInteractions (): void {
         this.interactions.register({
-            x: WORLD_WIDTH / 2 + 150, y: WORLD_HEIGHT / 2 + 90,
+            x: this.worldWidth / 2 + 150, y: this.worldHeight / 2 + 90,
+            id: `object.${this.config.key}.community_board`,
             label: 'Community board',
-            dialogue: `${this.config.name} is a place to explore and meet the community. More festival activities will be added here.`
+            dialogue: COMMUNITY_BOARD_COPY
         });
+        for (const definition of PHASE3_WORLD_INTERACTIONS.filter((item) =>
+            item.locationId === this.currentLocationId
+            && (!item.visibleFlag || gameSession.state.worldFlags[item.visibleFlag] === true))) {
+            let action: (() => void) | undefined;
+            if (definition.kind === 'enter_interior' && definition.interiorId) {
+                action = () => this.enterInterior(definition.interiorId!);
+            } else if (definition.kind === 'set_flag' && definition.flagId) {
+                action = () => {
+                    gameSession.state.worldFlags[definition.flagId!] = true;
+                    gameSession.events.emit({ type: 'world_flag_changed', flagId: definition.flagId!, value: true });
+                    gameSession.persist();
+                    const callbackText = definition.callbackFlag
+                        && gameSession.state.worldFlags[definition.callbackFlag] === true
+                        ? ` ${definition.callbackText ?? ''}` : '';
+                    this.showFeedback(definition.title ?? definition.label, `${definition.text ?? 'Discovery recorded.'}${callbackText}`);
+                };
+            } else if (definition.kind === 'feedback') {
+                action = () => this.showFeedback(definition.title ?? definition.label, definition.text ?? 'This placeholder is ready for approved content.');
+            } else if (definition.kind === 'scrapbook') {
+                action = () => {
+                    if (definition.flagId) {
+                        gameSession.state.worldFlags[definition.flagId] = true;
+                        gameSession.events.emit({ type: 'world_flag_changed', flagId: definition.flagId, value: true });
+                        gameSession.persist();
+                    }
+                    const memories = (definition.memories ?? [])
+                        .filter((memory) => gameSession.state.worldFlags[memory.flagId] === true)
+                        .map((memory) => `• ${memory.text}`);
+                    const text = memories.length ? `${definition.text ?? ''}\n\n${memories.join('\n')}`
+                        : 'The scrapbook is ready for the town’s first shared memories.';
+                    this.showFeedback(definition.title ?? definition.label, text);
+                };
+            } else if (definition.kind === 'start_minigame' && definition.minigameId) {
+                action = () => this.startMinigame(definition.minigameId!);
+            } else if (definition.kind === 'open_tool_belt') {
+                action = () => this.openUtilityBelt();
+            }
+            this.interactions.register({
+                id: definition.id, x: definition.x, y: definition.y,
+                label: definition.label, action
+            });
+        }
     }
 
     private registerContentCharacters (): void {
-        const currentLocation = gameSession.locationId(this.config.key);
+        const currentLocation = this.currentLocationId;
         for (const character of ALL_CHARACTERS) {
-            if (character.locationId !== currentLocation) continue;
+            const alternatePosition = character.locationOverrides?.[currentLocation];
+            const alternateFlag = character.locationOverrideFlags?.[currentLocation];
+            if (character.locationId !== currentLocation && !alternatePosition) continue;
+            if (alternateFlag && gameSession.state.worldFlags[alternateFlag] !== true) continue;
+            if (character.hideWhenWorldFlag && gameSession.state.worldFlags[character.hideWhenWorldFlag] === true) continue;
             if (!isStateConditionMet(character.visibility, gameSession.state)) continue;
+            const x = alternatePosition?.x ?? character.x;
+            const y = alternatePosition?.y ?? character.y;
             if (character.assetStatus === 'approved' && character.assetRef && this.textures.exists(character.id)) {
-                this.characterLayer.add(this.add.image(character.x, character.y, character.id).setOrigin(0.5, 1));
+                this.characterLayer.add(this.add.image(x, y, character.id).setOrigin(0.5, 1));
             } else {
                 const placeholder = this.add.graphics();
-                placeholder.fillStyle(0x263b37).fillRect(character.x - 20, character.y + 1, 40, 7);
-                placeholder.fillStyle(0xe4c89e).fillRect(character.x - 16, character.y - 44, 32, 18);
-                placeholder.fillStyle(0x78a4a0).fillRect(character.x - 22, character.y - 25, 44, 28);
-                placeholder.fillStyle(0x30463f).fillRect(character.x - 20, character.y - 48, 40, 8);
+                placeholder.fillStyle(0x263b37).fillRect(x - 20, y + 1, 40, 7);
+                placeholder.fillStyle(0xe4c89e).fillRect(x - 16, y - 44, 32, 18);
+                placeholder.fillStyle(0x78a4a0).fillRect(x - 22, y - 25, 44, 28);
+                placeholder.fillStyle(0x30463f).fillRect(x - 20, y - 48, 40, 8);
                 this.characterLayer.add(placeholder);
             }
-            const name = this.add.text(character.x, character.y + 19, character.interactionLabel, {
+            const name = this.add.text(x, y + 19, character.interactionLabel, {
                 fontFamily: 'Trebuchet MS, sans-serif', fontSize: '12px', color: '#fff4d5',
                 backgroundColor: '#263b37', padding: { x: 5, y: 3 }
             }).setOrigin(0.5, 0);
             this.characterLayer.add(name);
             if (character.conversationId) {
                 this.interactions.register({
-                    x: character.x,
-                    y: character.y,
+                    x,
+                    y,
                     id: character.id,
                     label: character.interactionLabel,
                     isCharacter: true,
                     conversationId: character.conversationId,
                     minigameId: character.minigameId,
-                    minigameReadyFlag: character.minigameReadyFlag
+                    minigameReadyFlag: character.minigameReadyFlag,
+                    minigameCompleteFlag: character.minigameCompleteFlag
                 });
             }
         }
@@ -306,16 +362,29 @@ export abstract class WorldScene extends Scene {
         this.journal.toggle();
     }
 
+    protected enterInterior (interiorId: string): void {
+        if (this.config.key === 'BuildingInterior') return;
+        gameSession.enterInterior(interiorId, this.config.key, this.mobi.x, this.mobi.y);
+        this.scene.start('BuildingInterior', { interiorId });
+    }
+
+    protected exitInterior (): void {
+        const returnPoint = gameSession.leaveInterior();
+        this.scene.start(returnPoint?.scene ?? 'TownSquare', returnPoint
+            ? { x: returnPoint.x, y: returnPoint.y }
+            : { spawn: 'center' });
+    }
+
     private drawExitLabels (): void {
         const labels: Record<Direction, { x: number; y: number; text: string }> = {
-            left: { x: 60, y: WORLD_HEIGHT / 2, text: '' },
-            right: { x: WORLD_WIDTH - 60, y: WORLD_HEIGHT / 2, text: '' },
-            top: { x: WORLD_WIDTH / 2, y: 50, text: '' },
-            bottom: { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT - 50, text: '' }
+            left: { x: 60, y: this.worldHeight / 2, text: '' },
+            right: { x: this.worldWidth - 60, y: this.worldHeight / 2, text: '' },
+            top: { x: this.worldWidth / 2, y: 50, text: '' },
+            bottom: { x: this.worldWidth / 2, y: this.worldHeight - 50, text: '' }
         };
         for (const exit of this.config.exits) {
             const label = labels[exit.direction];
-            label.text = exit.target === 'TownSquare' ? 'TOWN SQUARE' : exit.target.toUpperCase();
+            label.text = SCENE_DISPLAY_NAMES[exit.target].toUpperCase();
         }
         const text = this.add.container(0, 0);
         for (const direction of Object.keys(labels) as Direction[]) {
@@ -346,7 +415,7 @@ export abstract class WorldScene extends Scene {
 
     private isBlocked (x: number, y: number): boolean {
         const radius = 17;
-        if (x < radius || x > WORLD_WIDTH - radius || y < radius || y > WORLD_HEIGHT - radius) return false;
+        if (x < radius || x > this.worldWidth - radius || y < radius || y > this.worldHeight - radius) return false;
         return this.obstacles.some((item) =>
             x + radius > item.x && x - radius < item.x + item.width
             && y + radius > item.y && y - radius < item.y + item.height
@@ -360,12 +429,12 @@ export abstract class WorldScene extends Scene {
             gameSession.events.emit({
                 type: 'character_interacted',
                 characterId: target.id ?? 'character.unknown',
-                locationId: gameSession.locationId(this.config.key)
+                locationId: this.currentLocationId
             });
         } else if (target.id) {
             gameSession.events.emit({
                 type: 'object_interacted', objectId: target.id,
-                locationId: gameSession.locationId(this.config.key)
+                locationId: this.currentLocationId
             });
         }
         const characterQuest = target.id
@@ -374,8 +443,12 @@ export abstract class WorldScene extends Scene {
             ? gameSession.quests.status(characterQuest.id) === 'completed' : false;
         const minigameReady = target.minigameId
             && (!target.minigameReadyFlag || gameSession.state.worldFlags[target.minigameReadyFlag] === true);
+        const minigameComplete = target.minigameCompleteFlag
+            && gameSession.state.worldFlags[target.minigameCompleteFlag] === true;
         if (target.action) target.action();
-        else if (minigameReady && !questComplete) this.startMinigame(target.minigameId!);
+        else if (minigameReady && !questComplete && !minigameComplete) {
+            this.startMinigame(target.minigameId!, target.conversationId, target.minigameCompleteFlag);
+        }
         else if (target.conversationId) this.startConversation(target.conversationId);
         else this.dialogue.show(target.label, target.dialogue ?? 'There is nothing more to see here.', [], () => {}, () => gameSession.persist());
     }
@@ -403,14 +476,19 @@ export abstract class WorldScene extends Scene {
         }, () => {
             gameSession.dialogue.close();
             gameSession.persist();
-        });
+        }, node.characterId);
     }
 
-    private startMinigame (minigameId: string): void {
+    private startMinigame (minigameId: string, returnConversationId?: string, completionFlag?: string): void {
         const requiredTool: Record<string, string> = {
             'minigame.townica_categories': 'tool.townica',
             'minigame.market_evidence': 'tool.data_diamonds',
-            'minigame.festival_match': 'tool.giving_stories'
+            'minigame.festival_match': 'tool.giving_stories',
+            'minigame.townica_milo_presence': 'tool.townica',
+            'minigame.townica_bank_branches': 'tool.townica',
+            'minigame.townica_private_directory': 'tool.townica',
+            'minigame.sprocket_components': 'tool.sprocket',
+            'minigame.viziwebs_context': 'tool.viziwebs'
         };
         const toolId = requiredTool[minigameId];
         if (toolId && gameSession.state.selectedToolId !== toolId) {
@@ -429,12 +507,18 @@ export abstract class WorldScene extends Scene {
         this.minigamePanel.show(minigameId, (result) => {
             const completed = gameSession.minigames.complete(result);
             if (!completed) return;
+            if (completed.result.status === 'success' && completionFlag
+                && gameSession.state.worldFlags[completionFlag] !== true) {
+                gameSession.state.worldFlags[completionFlag] = true;
+                gameSession.events.emit({ type: 'world_flag_changed', flagId: completionFlag, value: true });
+            }
             gameSession.events.emit({
                 type: 'minigame_completed',
                 minigameId: completed.launch.minigameId,
                 result: completed.result.status
             });
             gameSession.persist();
+            if (returnConversationId && !this.victoryPanel.isOpen) this.startConversation(returnConversationId);
         });
     }
 
@@ -485,14 +569,14 @@ export abstract class WorldScene extends Scene {
     private tryExit (): void {
         const margin = 12;
         const side: Direction | null = this.mobi.x <= margin ? 'left'
-            : this.mobi.x >= WORLD_WIDTH - margin ? 'right'
+            : this.mobi.x >= this.worldWidth - margin ? 'right'
                 : this.mobi.y <= margin ? 'top'
-                    : this.mobi.y >= WORLD_HEIGHT - margin ? 'bottom' : null;
+                    : this.mobi.y >= this.worldHeight - margin ? 'bottom' : null;
         if (!side) return;
         const exit: ExitLink | undefined = this.config.exits.find((item) => item.direction === side);
         if (!exit) {
-            this.mobi.x = Math.max(20, Math.min(WORLD_WIDTH - 20, this.mobi.x));
-            this.mobi.y = Math.max(20, Math.min(WORLD_HEIGHT - 20, this.mobi.y));
+            this.mobi.x = Math.max(20, Math.min(this.worldWidth - 20, this.mobi.x));
+            this.mobi.y = Math.max(20, Math.min(this.worldHeight - 20, this.mobi.y));
             return;
         }
         this.savePosition();

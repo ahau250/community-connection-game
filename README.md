@@ -1,6 +1,6 @@
- # ACC Town: The Community Festival
+# Community Connection
 
-A cozy 2D browser adventure prototype built with Phaser 4, TypeScript, and Vite. The playable starting area is Town Square; all four neighborhoods and Town Hall have navigation foundations.
+A Phaser 4, TypeScript, and Vite browser game set in ACC Town. MOBI can explore Town Square, four community-role locations, Town Hall, Harbor Community Bank, and five reusable one-screen business/community interiors. Five journey modes use isolated browser-local saves.
 
 ## Run Locally
 
@@ -14,9 +14,11 @@ Run `npm exec tsc -- --noEmit` for the strict TypeScript check and `npm run buil
 - Interact, enter Town Hall, or close dialogue: E
 - Open the journal: J
 - Open the five-device utility belt: I; choose with 1-5 or mouse
+- Open the five-device utility belt: I; choose a tool with 1-5 or mouse; use Shift+1-5 or mode buttons to cycle modes
 - Close a dialog/menu or cancel the minigame: Escape
 - Walk through a Town Square boundary to enter a neighborhood; use its Town Square boundary to return
 - Use the title screen's New Festival or Continue buttons to start or resume browser-local progress
+- Choose Community Connection or one of four role-focused journeys from the title screen; existing modes offer Resume or New Game.
 
 ## Project Structure
 

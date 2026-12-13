@@ -14,21 +14,21 @@ Emit a typed `GameEvent` for character interaction, location visit, object inter
 
 Dialogue data uses stable conversation, node, character, and choice IDs. Conditions include quest available/active/completed, world flags, and selected tools. Choice effects can start quests, set flags, or unlock discoveries. `DialogueBox` handles pointer selection and keyboard selection; world movement is suspended while a modal is open. I can open the utility belt during dialogue without closing it.
 
-Quests support main, supporting, and optional types, prerequisites, typed objectives, rewards, unlock flags, and locked/available/active/completed states. `QuestJournal` displays active objectives, available and completed quests, discoveries, and the festival requirement. The four approved borough main-quest IDs are registered as gates, but no story definitions are authored yet.
+Quests support main, supporting, and optional types, prerequisites, typed objectives, rewards, unlock flags, and locked/available/active/completed states. `QuestJournal` displays active objectives, available and completed quests, discoveries, and the four-role festival requirement. The four stable borough quest IDs are implemented and complete only on successful matching minigame events. Focused modes restrict quest availability to the selected role.
 
 ## Tools and Minigames
 
-`GameContent.ts` is the canonical source for five device IDs and their placeholder modes; `ToolCatalog.ts` implements selection/unlock behavior. The utility belt supports keyboard/mouse selection and records the selected tool/mode. Minigame definitions may list compatible tool IDs; a mismatch gives recoverable feedback and leaves the player free to choose again. Labels explicitly state that modes are placeholders; they do not imply product functionality.
+`GameContent.ts` registers five device IDs and their placeholder modes; `ToolCatalog.ts` implements selection/unlock behavior. Townica has Discovery, Free, and MAX modes on the same tool. The utility belt supports keyboard/mouse selection and records the selected tool/mode. Minigame definitions may list compatible tool IDs; a mismatch gives recoverable feedback. No capability or pricing claim is implied.
 
-`MinigameFramework` owns generic launch metadata and structured success/retry/cancelled results. `CategoryMatchPanel` is only the test UI/rule implementation. A future minigame supplies a separate panel/rule and returns the same result contract. Cancelling or retrying never completes a quest objective.
+`MinigameFramework` owns generic launch metadata and structured success/retry/cancelled results. `CommunityConnectionMinigamePanel` presents the four borough product experiences plus content-defined Sprocket, Competition Clarity, Retail Banking Market, and Viziwebs context panels. `ProductExperienceContent.ts` and `Phase3Content.ts` hold fictional records and labels. Cancelling or retrying never completes a quest objective. Phaser-rendered end-to-end flows are not covered by automated UI tests.
 
 ## World State and Celebration
 
-World objects declare an asset reference/status, location, coordinates, optional interaction, collision, and flag/quest visibility condition. Object visibility changes independently of background and character layers. The test quest adds a small placeholder decoration. The festival finale requires completion of all four borough main quests; it sets a persistent flag and achievement and leaves the player in the explorable world. Without the approved story package, the finale remains correctly locked.
+World objects declare an asset reference/status, location, coordinates, optional interaction, collision, and flag/quest visibility condition. Phase 3 world interactions are data-defined and rendered independently of backgrounds. The reusable `BuildingInterior` scene hosts the one-screen bakery, florist, Chamber House, College, and Giving House rooms; `FinancialDistrict` is a one-screen Harbor Community Bank. The festival finale requires all four main quests, shows vendor/partner placeholders and character callbacks, and permits continued exploration after the victory panel.
 
 ## Test Fixture
 
-Town Square contains a stationary `[TEST] Festival helper` and `[TEST] Category table`. Speak to the helper, choose “Sure, let us try it,” select one of the five placeholder devices with I and 1-5, then approach the table and press E. Choose a matching card with pointer or 1-3. Wrong answers can be retried; success updates the journal, world flag, achievement, and Town Square decoration. Reopening the helper after success uses a different test line. All fixture IDs/data are grouped in `GameContent.ts` and can be removed as one package.
+Legacy `[TEST]` fixture constants remain in `GameContent.ts` for unit tests but are not registered in the active runtime packages. Core, Phase 2, and Phase 3 content are registered via `CONTENT_PACKAGES`.
 
 ## Controls
 
@@ -36,5 +36,6 @@ Town Square contains a stationary `[TEST] Festival helper` and `[TEST] Category 
 - E: interact, confirm a dialogue with no choices, or close generic feedback
 - 1-4 / arrows / Enter / mouse: choose dialogue
 - I: open/close utility belt; 1-5 or mouse selects a device
+- I: open/close utility belt; 1-5 or mouse selects a device; Shift+1-5 cycles that device’s modes
 - J: open/close journal
 - Escape: close current menu/dialogue or cancel a minigame

@@ -141,8 +141,8 @@ export class ProgressHud {
     private boroughAction (scene: string): string {
         const actions: Record<string, string> = {
             Riverside: 'MEET ELEANOR  /  Discover a local business with Townica',
-            MainStreet: 'MEET NINA  /  Review the Market Make-Up report',
-            FinancialDistrict: 'MEET DEVON  /  Explore the Commercial Prospecting report',
+            MainStreet: 'VISIT WILLOW CUPCAKERY  /  Review the Market Make-Up report with Nina',
+            FinancialDistrict: 'ENTER HARBOR COMMUNITY BANK  /  Explore the Commercial Prospecting report',
             CivicGardens: 'MEET SARAH AND GRACE  /  Discover a community story'
         };
         return actions[scene] ?? 'Continue your community connection';

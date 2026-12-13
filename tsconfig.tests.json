@@ -13,6 +13,7 @@
         "src/game/state/GameState.ts",
         "src/game/state/WorldMap.ts",
         "src/game/state/WorldSave.ts",
+            "src/game/state/GameSession.ts",
         "src/game/content/GameContent.ts",
             "src/game/content/ProductExperienceContent.ts",
         "src/game/systems/GameEvents.ts",

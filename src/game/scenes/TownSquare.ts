@@ -36,6 +36,10 @@ export class TownSquare extends WorldScene {
         art.fillStyle(0x5c9b8a).fillCircle(800, 598, 82);
         art.fillStyle(0x80c7b2).fillCircle(800, 598, 56);
         art.fillStyle(0xe3ce99).fillCircle(800, 598, 25);
+        art.fillStyle(0x557c50).fillEllipse(465, 444, 150, 78);
+        art.fillStyle(0x76985b).fillCircle(430, 432, 22);
+        art.fillStyle(0x76985b).fillCircle(475, 420, 26);
+        art.fillStyle(0x76985b).fillCircle(505, 450, 20);
         art.fillStyle(0x6a483d).fillRect(1160, 720, 155, 22);
         art.fillStyle(0xc48c5c).fillRect(1174, 742, 13, 35);
         art.fillStyle(0xc48c5c).fillRect(1288, 742, 13, 35);
@@ -58,17 +62,18 @@ export class TownSquare extends WorldScene {
     }
 
     protected override registerInteractions (): void {
+        super.registerInteractions();
         this.addInteraction({
-            x: 800, y: 355, label: 'Town Hall',
+            id: 'object.town_square.town_hall_entrance', x: 800, y: 355, label: 'Town Hall',
             dialogue: 'Your home and progress hub. Step inside?',
             action: () => this.scene.start('TownHall', { spawn: 'bottom' })
         });
         this.addInteraction({
-            x: 1235, y: 690, label: 'Festival board',
-            dialogue: 'The festival is just getting started. New community activities will appear here as the town grows.'
+            id: 'object.town_square.festival_board', x: 1235, y: 690, label: 'Festival board',
+            dialogue: 'Check the Community Journal for current connections. When all four are complete, return here to explore the festival.'
         });
         this.addInteraction({
-            x: 800, y: 598, label: 'Town fountain',
+            id: 'object.town_square.fountain', x: 800, y: 598, label: 'Town fountain',
             dialogue: 'A quiet spot at the center of town. The paths lead to every neighborhood.'
         });
         this.addInteraction({
@@ -78,7 +83,7 @@ export class TownSquare extends WorldScene {
                     this.showFeedback('FESTIVAL STAGE', 'The finale unlocks when the four borough main stories are complete. Those story packages have not been authored yet.');
                     return;
                 }
-                this.showFeedback('COMMUNITY FESTIVAL', 'The celebration is ready. This simple test finale stays in the world so you can keep exploring.');
+                this.showFeedback('COMMUNITY FESTIVAL', 'The celebration is ready. Meet the Local Businesses, Community Banks, and Community Partners taking part.');
             }
         });
     }
@@ -94,7 +99,15 @@ export class TownSquare extends WorldScene {
             bunting.fillStyle(color).fillRect(1180 + index * 28, 672, 16, 54);
         });
         decorations.add(bunting);
-        decorations.add(this.add.text(800, 390, 'COMMUNITY FESTIVAL  /  TEST DECORATIONS', {
+        const stalls = this.add.graphics();
+        stalls.fillStyle(0x754f42).fillRect(560, 500, 140, 80);
+        stalls.fillStyle(0xd41e3d).fillRect(550, 485, 160, 20);
+        stalls.fillStyle(0x7b684b).fillRect(890, 500, 140, 80);
+        stalls.fillStyle(0x35afc8).fillRect(880, 485, 160, 20);
+        stalls.fillStyle(0x6a483d).fillRect(1170, 500, 140, 80);
+        stalls.fillStyle(0xf3be38).fillRect(1160, 485, 160, 20);
+        decorations.add(stalls);
+        decorations.add(this.add.text(800, 390, 'COMMUNITY FESTIVAL', {
             fontFamily: 'Trebuchet MS, sans-serif', fontSize: '13px', color: '#fff4d5',
             backgroundColor: '#263b37', padding: { x: 8, y: 4 }
         }).setOrigin(0.5));

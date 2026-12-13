@@ -1,6 +1,7 @@
 # ACC Town Agent Instructions
 
 - Read `docs/GAME_DESIGN.md`, `docs/ART_STYLE.md`, and `docs/ASSET_REGISTRY.md` before adding game content.
+- Read `docs/FINAL_ASSET_REQUIREMENTS.md` with `docs/ASSET_REGISTRY.md` before importing or replacing final artwork.
 - Read `docs/COMMUNITY_CONNECTION_TERMINOLOGY_GUIDE.md` before adding or editing any player-facing labels, dialogue, objectives, or summaries. Use the exact four role names and canonical display-label map; never rename internal IDs, save keys, or boroughs to match display copy.
 - Read `docs/GAMEPLAY_SYSTEMS.md` and `docs/CONTENT_SCHEMA.md` before extending gameplay engines or adding a content package.
 - Preserve Phaser 4, TypeScript, and Vite unless the project owner approves a migration.

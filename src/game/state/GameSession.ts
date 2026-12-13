@@ -8,6 +8,7 @@ import { QuestEngine } from '../systems/QuestEngine';
 import { ToolSelection } from '../systems/ToolCatalog';
 import { createInitialGameState, type GameState, type ModeId } from './GameState';
 import { WorldSave } from './WorldSave';
+import type { SceneKey } from './WorldMap';
 
 export class GameSession {
     state: GameState = WorldSave.loadState('mode.full');
@@ -35,6 +36,20 @@ export class GameSession {
         this.persist();
     }
 
+    enterInterior (interiorId: string, scene: SceneKey, x: number, y: number): void {
+        this.state.activeInteriorId = interiorId;
+        this.state.interiorReturn = { scene, x, y };
+        this.persist();
+    }
+
+    leaveInterior (): GameState['interiorReturn'] {
+        const returnPoint = this.state.interiorReturn;
+        this.state.activeInteriorId = null;
+        this.state.interiorReturn = null;
+        this.persist();
+        return returnPoint;
+    }
+
     setMode (modeId: ModeId): GameState {
         const loaded = WorldSave.loadState(modeId);
         Object.assign(this.state, loaded);
@@ -43,6 +58,7 @@ export class GameSession {
     }
 
     resetMode (modeId: ModeId): void {
+        this.minigames.cancel();
         Object.assign(this.state, createInitialGameState(modeId));
         this.state.scene = 'TownSquare';
         this.state.player = { x: 560, y: 560 };
@@ -79,6 +95,7 @@ export class GameSession {
     }
 
     locationId (scene: string): string {
+        if (scene === 'BuildingInterior' && this.state.activeInteriorId) return this.state.activeInteriorId;
         return ALL_LOCATIONS.find((location) => location.sceneId === scene)?.id
             ?? `location.${scene.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase()}`;
     }

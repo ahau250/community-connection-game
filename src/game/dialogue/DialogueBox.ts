@@ -20,7 +20,8 @@ export class DialogueBox {
         text: string,
         options: DialogueOption[],
         onChoose?: (choiceId: string) => void,
-        onClose?: () => void
+        onClose?: () => void,
+        portraitId?: string
     ): void {
         this.destroyObjects();
         this.options = options;
@@ -32,13 +33,37 @@ export class DialogueBox {
             .setScrollFactor(0).setDepth(98));
         this.add(this.scene.add.rectangle(480, 365, 790, 320, 0x1d302d, 0.98)
             .setStrokeStyle(4, 0xe8c878).setScrollFactor(0).setDepth(99));
-        this.add(this.scene.add.text(110, 229, name, {
+        this.add(this.scene.add.text(300, 229, name, {
             fontFamily: 'Trebuchet MS, sans-serif', fontSize: '17px', color: '#f0d98f',
             fontStyle: 'bold'
         }).setScrollFactor(0).setDepth(100));
-        this.add(this.scene.add.text(110, 267, text, {
+        this.add(this.scene.add.rectangle(170, 330, 170, 108, 0x314942)
+            .setStrokeStyle(2, 0x9cae83).setScrollFactor(0).setDepth(100));
+        const mobiPortrait = this.scene.add.graphics().setScrollFactor(0).setDepth(101);
+        mobiPortrait.fillStyle(0x263b37).fillRect(112, 337, 34, 7);
+        mobiPortrait.fillStyle(0xf0c69a).fillRect(116, 299, 26, 22);
+        mobiPortrait.fillStyle(0x263b37).fillRect(114, 295, 30, 8);
+        mobiPortrait.fillStyle(0x69c7bd).fillRect(112, 322, 34, 24);
+        this.add(mobiPortrait);
+        if (portraitId && this.scene.textures.exists(portraitId)) {
+            this.add(this.scene.add.image(228, 326, portraitId).setDisplaySize(58, 76)
+                .setScrollFactor(0).setDepth(101));
+        } else {
+            const portrait = this.scene.add.graphics().setScrollFactor(0).setDepth(101);
+            portrait.fillStyle(0xe4c89e).fillCircle(228, 307, 17);
+            portrait.fillStyle(0x78a4a0).fillRoundedRect(207, 326, 42, 42, 8);
+            this.add(portrait);
+        }
+        this.add(this.scene.add.text(125, 382, 'MOBI', {
+            fontFamily: 'Trebuchet MS, sans-serif', fontSize: '9px', color: '#c6e8d1'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(102));
+        this.add(this.scene.add.text(228, 382, name, {
+            fontFamily: 'Trebuchet MS, sans-serif', fontSize: '8px', color: '#c6e8d1',
+            wordWrap: { width: 68 }, align: 'center'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(102));
+        this.add(this.scene.add.text(300, 267, text, {
             fontFamily: 'Trebuchet MS, sans-serif', fontSize: '17px', color: '#fff4d5',
-            wordWrap: { width: 700 }, lineSpacing: 6
+            wordWrap: { width: 550 }, lineSpacing: 6
         }).setScrollFactor(0).setDepth(100));
 
         options.forEach((option, index) => {

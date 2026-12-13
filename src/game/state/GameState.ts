@@ -1,4 +1,4 @@
-import { WORLD_SCENES } from './WorldMap';
+import { WORLD_SCENES, type SceneKey } from './WorldMap';
 
 export const SAVE_SCHEMA_VERSION = 2;
 
@@ -17,6 +17,8 @@ export interface GameState {
     modeId: ModeId;
     scene: string;
     player: { x: number; y: number };
+    activeInteriorId: string | null;
+    interiorReturn: { scene: SceneKey; x: number; y: number } | null;
     connections: ConnectionState;
     victoryShown: boolean;
     questStatus: Record<string, QuestStatus>;
@@ -36,6 +38,8 @@ export function createInitialGameState (modeId: ModeId = 'mode.full'): GameState
         modeId,
         scene: 'TownSquare',
         player: { x: 560, y: 560 },
+        activeInteriorId: null,
+        interiorReturn: null,
         connections: { supports: false, businesses: false, banks: false, partnerships: false },
         victoryShown: false,
         questStatus: {},
@@ -99,6 +103,15 @@ export function migrateGameState (input: unknown, modeId: ModeId = 'mode.full'):
         banks: connectionsValue.banks === true,
         partnerships: connectionsValue.partnerships === true
     };
+    const rawReturn = raw.interiorReturn && typeof raw.interiorReturn === 'object'
+        ? raw.interiorReturn as Record<string, unknown> : null;
+    const interiorReturn = rawReturn
+        && typeof rawReturn.scene === 'string'
+        && WORLD_SCENES.includes(rawReturn.scene as SceneKey)
+        && typeof rawReturn.x === 'number' && Number.isFinite(rawReturn.x)
+        && typeof rawReturn.y === 'number' && Number.isFinite(rawReturn.y)
+        ? { scene: rawReturn.scene as SceneKey, x: rawReturn.x, y: rawReturn.y }
+        : null;
 
     return {
         schemaVersion: SAVE_SCHEMA_VERSION,
@@ -109,6 +122,8 @@ export function migrateGameState (input: unknown, modeId: ModeId = 'mode.full'):
             x: typeof player.x === 'number' && Number.isFinite(player.x) ? player.x : initial.player.x,
             y: typeof player.y === 'number' && Number.isFinite(player.y) ? player.y : initial.player.y
         },
+        activeInteriorId: typeof raw.activeInteriorId === 'string' ? raw.activeInteriorId : null,
+        interiorReturn,
         connections,
         victoryShown: raw.victoryShown === true,
         questStatus,

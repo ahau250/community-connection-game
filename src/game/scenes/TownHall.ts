@@ -1,4 +1,5 @@
 import { ALL_ACHIEVEMENTS } from '../content/GameContent';
+import { COMMUNITY_ROLE_BY_BOROUGH } from '../content/CommunityTerminology';
 import { RegionConfig } from '../state/WorldMap';
 import { gameSession } from '../state/GameSession';
 import { getCommunityProgress } from '../systems/CommunityProgress';
@@ -6,32 +7,42 @@ import { WorldScene } from './WorldScene';
 
 const HALL: RegionConfig = {
     key: 'TownHall', name: 'Town Hall', subtitle: 'Home and progress hub',
-    ground: 0x8b7654, accent: 0xe8c878, exits: []
+    ground: 0x8b7654, accent: 0xe8c878, exits: [], width: 960, height: 640
 };
 
 export class TownHall extends WorldScene {
     constructor () { super(HALL); }
 
+    protected override drawEnvironment (): void {
+        const room = this.add.graphics();
+        room.fillStyle(0x594b3d).fillRect(0, 0, this.worldWidth, this.worldHeight);
+        room.fillStyle(0xc7a779).fillRect(42, 42, this.worldWidth - 84, this.worldHeight - 84);
+        room.fillStyle(0xa48660).fillRect(42, 42, this.worldWidth - 84, 48);
+        room.lineStyle(3, 0xe8c878).strokeRect(42, 42, this.worldWidth - 84, this.worldHeight - 84);
+        this.backgroundLayer.add(room);
+    }
+
     protected override drawObjects (): void {
         super.drawObjects();
         const interior = this.add.graphics();
-        interior.fillStyle(0x5d493b).fillRect(465, 280, 670, 520);
-        interior.fillStyle(0xc7a779).fillRect(510, 325, 580, 430);
-        interior.fillStyle(0x90614b).fillRect(695, 325, 210, 105);
-        interior.fillStyle(0x614d3a).fillRect(565, 485, 190, 96);
-        interior.fillStyle(0x745a42).fillRect(588, 581, 14, 54);
-        interior.fillStyle(0x745a42).fillRect(718, 581, 14, 54);
-        interior.fillStyle(0x4f634b).fillRect(850, 500, 198, 155);
-        interior.fillStyle(0xe4c580).fillRect(862, 514, 174, 16);
-        interior.fillStyle(0x795b43).fillRect(540, 675, 90, 50);
-        interior.fillStyle(0x795b43).fillRect(945, 675, 90, 50);
+        interior.fillStyle(0x90614b).fillRect(355, 145, 250, 78);
+        interior.fillStyle(0x745a42).fillRect(375, 223, 18, 42).fillRect(565, 223, 18, 42);
+        interior.fillStyle(0x614d3a).fillRect(110, 425, 190, 70);
+        interior.fillStyle(0x4f634b).fillRect(670, 275, 210, 170);
+        interior.fillStyle(0xe4c580).fillRect(682, 289, 186, 16);
+        interior.fillStyle(0x594b3d).fillRect(640, 220, 230, 22);
+        interior.fillStyle(0x8c7458).fillRect(655, 242, 16, 24).fillRect(838, 242, 16, 24);
+        interior.fillStyle(0x594b3d).fillRect(310, 320, 340, 24);
+        interior.fillStyle(0x8c7458).fillRect(332, 344, 18, 48).fillRect(610, 344, 18, 48);
+        interior.fillStyle(0x594b3d).fillRect(650, 485, 140, 22);
+        interior.fillStyle(0xc48c5c).fillRect(666, 507, 18, 30).fillRect(758, 507, 18, 30);
         this.objectLayer.add(interior);
         const progress = this.add.graphics();
         const boroughLabels = this.add.container(0, 0);
         getCommunityProgress(gameSession.quests).forEach((borough, index) => {
             const color = Number.parseInt(borough.color.slice(1), 16);
-            const x = 896 + index % 2 * 84;
-            const y = 558 + Math.floor(index / 2) * 54;
+            const x = 730 + index % 2 * 100;
+            const y = 340 + Math.floor(index / 2) * 58;
             progress.fillStyle(color);
             if (borough.symbol === 'heart') {
                 progress.fillCircle(x - 7, y - 3, 7);
@@ -52,7 +63,7 @@ export class TownHall extends WorldScene {
                 progress.lineStyle(4, color).strokeCircle(x - 6, y, 11);
                 progress.lineStyle(4, color).strokeCircle(x + 6, y, 11);
             }
-            const label = this.add.text(x, y + 21, borough.id.toUpperCase(), {
+            const label = this.add.text(x, y + 21, COMMUNITY_ROLE_BY_BOROUGH[borough.id], {
                 fontFamily: 'Trebuchet MS, sans-serif', fontSize: '8px', color: borough.color,
                 align: 'center'
             }).setOrigin(0.5);
@@ -60,34 +71,33 @@ export class TownHall extends WorldScene {
         });
         this.objectLayer.add(progress);
         this.objectLayer.add(boroughLabels);
-        this.addObstacle({ x: 465, y: 280, width: 670, height: 48 });
-        this.addObstacle({ x: 465, y: 280, width: 45, height: 520 });
-        this.addObstacle({ x: 1090, y: 280, width: 45, height: 520 });
-        this.addObstacle({ x: 465, y: 755, width: 260, height: 45 });
-        this.addObstacle({ x: 870, y: 755, width: 265, height: 45 });
+        this.addObstacle({ x: 355, y: 145, width: 250, height: 78 });
+        this.addObstacle({ x: 110, y: 425, width: 190, height: 70 });
+        this.addObstacle({ x: 670, y: 275, width: 210, height: 170 });
     }
 
     protected override registerInteractions (): void {
+        super.registerInteractions();
         this.addInteraction({
-            x: 800, y: 800, label: 'Return to Town Square',
+            x: 480, y: 570, label: 'Return to Town Square',
             dialogue: 'Head back to Town Square?',
             action: () => this.scene.start('TownSquare', { spawn: 'center' })
         });
         this.addInteraction({
-            x: 675, y: 625, id: 'object.town_hall.progress_board', label: 'Festival progress board',
+            x: 775, y: 455, id: 'object.town_hall.progress_board', label: 'Festival progress board',
             action: () => this.showFeedback('FESTIVAL PROGRESS', getCommunityProgress(gameSession.quests)
                 .map((borough) => `${borough.id}: ${borough.status}`).join('\n'))
         });
         this.addInteraction({
-            x: 800, y: 465, id: 'object.town_hall.journal', label: 'Community journal',
+            x: 480, y: 300, id: 'object.town_hall.journal', label: 'Community journal',
             action: () => this.openJournal()
         });
         this.addInteraction({
-            x: 585, y: 655, id: 'object.town_hall.tool_cabinet', label: 'Tool cabinet',
+            x: 180, y: 465, id: 'object.town_hall.tool_cabinet', label: 'Tool cabinet',
             action: () => this.openUtilityBelt()
         });
         this.addInteraction({
-            x: 990, y: 650, id: 'object.town_hall.achievements', label: 'Achievement display',
+            x: 740, y: 250, id: 'object.town_hall.trophy_shelf', label: 'Trophy shelf',
             action: () => {
                 const unlocked = ALL_ACHIEVEMENTS.filter((item) => gameSession.state.achievements.includes(item.id));
                 this.showFeedback('ACHIEVEMENTS', unlocked.length

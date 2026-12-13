@@ -1,6 +1,7 @@
 import type { GameEvent } from '../systems/GameEvents';
 import { WORLD_SCENES, type SceneKey } from '../state/WorldMap';
 import { COMMUNITY_ROLE_LABELS } from './CommunityTerminology';
+import { PHASE3_CONTENT_PACKAGE } from './Phase3Content';
 
 export type BoroughId = 'Riverside' | 'MainStreet' | 'FinancialDistrict' | 'CivicGardens';
 
@@ -33,6 +34,7 @@ export interface QuestObjectiveDefinition {
 export interface CharacterDefinition {
     id: string;
     displayName: string;
+    description?: string;
     assetStatus: 'placeholder' | 'approved' | 'missing';
     assetRef: string | null;
     locationId: string;
@@ -43,6 +45,10 @@ export interface CharacterDefinition {
     conversationId?: string;
     minigameId?: string;
     minigameReadyFlag?: string;
+    minigameCompleteFlag?: string;
+    locationOverrides?: Record<string, { x: number; y: number }>;
+    locationOverrideFlags?: Record<string, string>;
+    hideWhenWorldFlag?: string;
     visibility?: { type: 'world_flag' | 'quest_completed'; id: string };
 }
 
@@ -183,10 +189,10 @@ const placeholderMode = (id: string, displayName: string) => ({
 });
 
 export const TOOLS: ToolDefinition[] = [
-    { id: 'tool.townica', displayName: 'Townica', assetStatus: 'missing', assetRef: null, description: 'Local discovery placeholder. Approved functions pending.', modes: [placeholderMode('townica.discovery', 'Discovery')] },
-    { id: 'tool.sprocket', displayName: 'Sprocket', assetStatus: 'missing', assetRef: null, description: 'Hiring and onboarding planning placeholder. Approved functions pending.', modes: [placeholderMode('sprocket.placeholder', 'Placeholder mode')] },
+    { id: 'tool.townica', displayName: 'Townica', assetStatus: 'missing', assetRef: null, description: 'Local discovery tool family; product functions are represented only by approved or clearly fictional scenarios.', modes: [placeholderMode('townica.discovery', 'Discovery'), placeholderMode('townica.free', 'Free'), placeholderMode('townica.max', 'MAX')] },
+    { id: 'tool.sprocket', displayName: 'Sprocket', assetStatus: 'missing', assetRef: null, description: 'Five-component placeholder model. Component functionality awaits approved content.', modes: [placeholderMode('sprocket.placeholder', 'Components')] },
     { id: 'tool.data_diamonds', displayName: 'Data Diamonds', assetStatus: 'missing', assetRef: null, description: 'Market intelligence and report placeholder. Approved functions pending.', modes: [placeholderMode('data_diamonds.market_review', 'Market Review')] },
-    { id: 'tool.viziwebs', displayName: 'Viziwebs', assetStatus: 'missing', assetRef: null, description: 'Placeholder device. Approved functions pending.', modes: [placeholderMode('mode.viziwebs.placeholder', 'Placeholder mode')] },
+    { id: 'tool.viziwebs', displayName: 'Viziwebs', assetStatus: 'missing', assetRef: null, description: 'Website-related context placeholder. No site-building function is implemented.', modes: [placeholderMode('mode.viziwebs.placeholder', 'Website context')] },
     { id: 'tool.giving_stories', displayName: 'Giving Stories', assetStatus: 'missing', assetRef: null, description: 'Community-support story placeholder. Approved functions pending.', modes: [placeholderMode('giving_stories.community_stories', 'Community Stories')] }
 ];
 
@@ -195,7 +201,7 @@ export const WORLD_LOCATIONS: LocationDefinition[] = [
     { id: 'location.town_hall', sceneId: 'TownHall', displayName: 'Town Hall' },
     { id: 'location.riverside', sceneId: 'Riverside', displayName: 'Riverside', boroughId: 'Riverside', color: '#35AFC8' },
     { id: 'location.main_street', sceneId: 'MainStreet', displayName: 'Main Street', boroughId: 'MainStreet', color: '#D41E3D' },
-    { id: 'location.financial_district', sceneId: 'FinancialDistrict', displayName: 'Financial District', boroughId: 'FinancialDistrict', color: '#693EB0' },
+    { id: 'location.financial_district', sceneId: 'FinancialDistrict', displayName: 'Harbor Community Bank', boroughId: 'FinancialDistrict', color: '#693EB0' },
     { id: 'location.civic_gardens', sceneId: 'CivicGardens', displayName: 'Civic Gardens', boroughId: 'CivicGardens', color: '#F3BE38' }
 ];
 
@@ -329,12 +335,12 @@ const CORE_CONTENT_PACKAGE: ContentPackage = {
 };
 
 export const PHASE2_CHARACTERS: CharacterDefinition[] = [
-    { id: 'character.mayor', displayName: 'Mayor Marlowe', assetStatus: 'placeholder', assetRef: null, locationId: 'location.town_square', x: 800, y: 560, stationary: true, interactionLabel: 'Mayor Marlowe', conversationId: 'conversation.mayor' },
-    { id: 'character.eleanor', displayName: 'Eleanor', assetStatus: 'placeholder', assetRef: null, locationId: 'location.riverside', x: 800, y: 560, stationary: true, interactionLabel: 'Eleanor', conversationId: 'conversation.eleanor', minigameId: 'minigame.townica_categories', minigameReadyFlag: 'world.phase2.townica_ready' },
-    { id: 'character.nina', displayName: 'Nina', assetStatus: 'placeholder', assetRef: null, locationId: 'location.main_street', x: 800, y: 560, stationary: true, interactionLabel: 'Nina', conversationId: 'conversation.nina', minigameId: 'minigame.market_evidence', minigameReadyFlag: 'world.phase2.market_ready' },
-    { id: 'character.devon', displayName: 'Devon', assetStatus: 'placeholder', assetRef: null, locationId: 'location.financial_district', x: 800, y: 560, stationary: true, interactionLabel: 'Devon', conversationId: 'conversation.devon', minigameId: 'minigame.prospect_match', minigameReadyFlag: 'world.phase2.prospect_ready' },
-    { id: 'character.sarah', displayName: 'Sarah Vale', assetStatus: 'placeholder', assetRef: null, locationId: 'location.civic_gardens', x: 720, y: 560, stationary: true, interactionLabel: 'Sarah Vale', conversationId: 'conversation.sarah', minigameId: 'minigame.festival_match', minigameReadyFlag: 'world.phase2.festival_match_ready' },
-    { id: 'character.grace', displayName: 'Grace Willow', assetStatus: 'placeholder', assetRef: null, locationId: 'location.civic_gardens', x: 880, y: 560, stationary: true, interactionLabel: 'Grace Willow', conversationId: 'conversation.grace' }
+    { id: 'character.mayor', displayName: 'Mayor Marlowe', description: 'Mayor of ACC Town and host of the first Community Festival.', assetStatus: 'placeholder', assetRef: null, locationId: 'location.town_square', x: 800, y: 560, stationary: true, interactionLabel: 'Mayor Marlowe', conversationId: 'conversation.mayor' },
+    { id: 'character.eleanor', displayName: 'Eleanor Whitcomb', description: 'A Riverside resident looking for a local bakery.', assetStatus: 'placeholder', assetRef: null, locationId: 'location.riverside', x: 800, y: 560, stationary: true, interactionLabel: 'Eleanor Whitcomb', conversationId: 'conversation.eleanor', minigameId: 'minigame.townica_categories', minigameReadyFlag: 'world.phase2.townica_ready' },
+    { id: 'character.nina', displayName: 'Nina Parker', description: 'Owner of Willow Cupcakery, exploring customer interest in business websites.', assetStatus: 'placeholder', assetRef: null, locationId: 'location.willow_cupcakery', locationOverrides: { 'location.town_square': { x: 670, y: 520 } }, locationOverrideFlags: { 'location.town_square': 'world.festival_ready' }, x: 480, y: 360, stationary: true, interactionLabel: 'Nina Parker', conversationId: 'conversation.nina', minigameId: 'minigame.market_evidence', minigameReadyFlag: 'world.phase2.market_ready' },
+    { id: 'character.devon', displayName: 'Devon Brooks', description: 'President of Harbor Community Bank.', assetStatus: 'placeholder', assetRef: null, locationId: 'location.financial_district', locationOverrides: { 'location.town_square': { x: 760, y: 540 } }, locationOverrideFlags: { 'location.town_square': 'world.festival_ready' }, x: 820, y: 340, stationary: true, interactionLabel: 'Devon Brooks', conversationId: 'conversation.devon', minigameId: 'minigame.prospect_match', minigameReadyFlag: 'world.phase2.prospect_ready' },
+    { id: 'character.sarah', displayName: 'Sarah Vale', description: 'Director of the Chamber of Commerce.', assetStatus: 'placeholder', assetRef: null, locationId: 'location.chamber_house', locationOverrides: { 'location.town_square': { x: 880, y: 520 } }, locationOverrideFlags: { 'location.town_square': 'world.festival_ready' }, x: 500, y: 350, stationary: true, interactionLabel: 'Sarah Vale', conversationId: 'conversation.sarah', minigameId: 'minigame.festival_match', minigameReadyFlag: 'world.phase2.festival_match_ready' },
+    { id: 'character.grace', displayName: 'Grace Willow', description: 'A nonprofit organizer who shares stories of community contributions.', assetStatus: 'placeholder', assetRef: null, locationId: 'location.giving_house', locationOverrides: { 'location.town_square': { x: 1000, y: 540 } }, locationOverrideFlags: { 'location.town_square': 'world.festival_ready' }, x: 500, y: 350, stationary: true, interactionLabel: 'Grace Willow', conversationId: 'conversation.grace' }
 ];
 
 export const PHASE2_MINIGAMES: MinigameDefinition[] = [
@@ -352,7 +358,7 @@ export const PHASE2_QUESTS: QuestDefinition[] = [
         { id: 'objective.partnerships', type: 'complete_quest', targetId: 'quest.partnerships', description: `Connect with ${COMMUNITY_ROLE_LABELS.partnerships} in Civic Gardens.` }
     ], rewardIds: ['world.festival_ready'], unlockIds: ['world.festival_ready'], festivalMainQuest: true, boroughId: 'Riverside' },
     { id: 'quest.supports', title: `Riverside / ${COMMUNITY_ROLE_LABELS.supports}`, description: `Help Eleanor connect with ${COMMUNITY_ROLE_LABELS.supports} by finding a local bakery.`, type: 'main', startingLocationId: 'location.riverside', characterIds: ['character.eleanor'], prerequisites: [], objectives: [{ id: 'objective.supports.minigame', type: 'complete_minigame', targetId: 'minigame.townica_categories', description: `Use Townica to help a neighbor discover a local business.` }], rewardIds: ['world.connection.supports'], unlockIds: ['connection.supports'], festivalMainQuest: false, boroughId: 'Riverside' },
-    { id: 'quest.businesses', title: `Main Street / ${COMMUNITY_ROLE_LABELS.businesses}`, description: `Help Nina explore the market around ${COMMUNITY_ROLE_LABELS.businesses} before considering expansion.`, type: 'main', startingLocationId: 'location.main_street', characterIds: ['character.nina'], prerequisites: [], objectives: [{ id: 'objective.businesses.minigame', type: 'complete_minigame', targetId: 'minigame.market_evidence', description: 'Explore the fictional Market Make-Up findings and choose a cautious next step.' }], rewardIds: ['world.connection.businesses'], unlockIds: ['connection.businesses'], festivalMainQuest: false, boroughId: 'MainStreet' },
+    { id: 'quest.businesses', title: `Main Street / ${COMMUNITY_ROLE_LABELS.businesses}`, description: `Help Nina explore the market around ${COMMUNITY_ROLE_LABELS.businesses} before deciding how to respond to customer website interest.`, type: 'main', startingLocationId: 'location.main_street', characterIds: ['character.nina'], prerequisites: [], objectives: [{ id: 'objective.businesses.minigame', type: 'complete_minigame', targetId: 'minigame.market_evidence', description: 'Review fictional market context about customer interest in business websites and choose a cautious next step.' }], rewardIds: ['world.connection.businesses'], unlockIds: ['connection.businesses'], festivalMainQuest: false, boroughId: 'MainStreet' },
     { id: 'quest.banks', title: `Financial District / ${COMMUNITY_ROLE_LABELS.banks}`, description: `Help Devon introduce ${COMMUNITY_ROLE_LABELS.banks} to a potential business prospect.`, type: 'main', startingLocationId: 'location.financial_district', characterIds: ['character.devon'], prerequisites: [], objectives: [{ id: 'objective.banks.minigame', type: 'complete_minigame', targetId: 'minigame.prospect_match', description: 'Identify Willow Cupcakery as a lead worth a conversation.' }], rewardIds: ['world.connection.banks'], unlockIds: ['connection.banks'], festivalMainQuest: false, boroughId: 'FinancialDistrict' },
     { id: 'quest.partnerships', title: `Civic Gardens / ${COMMUNITY_ROLE_LABELS.partnerships}`, description: `Help Sarah and Grace connect ${COMMUNITY_ROLE_LABELS.partnerships} through a community story.`, type: 'main', startingLocationId: 'location.civic_gardens', characterIds: ['character.sarah', 'character.grace'], prerequisites: [], objectives: [{ id: 'objective.partnerships.minigame', type: 'complete_minigame', targetId: 'minigame.festival_match', description: 'Find the Riverside Community Garden story and present it to Sarah and Grace.' }], rewardIds: ['world.connection.partnerships'], unlockIds: ['connection.partnerships'], festivalMainQuest: false, boroughId: 'CivicGardens' }
 ];
@@ -383,37 +389,39 @@ export const PHASE2_CONVERSATIONS: ConversationDefinition[] = [
     {
         id: 'conversation.nina', startNodeId: 'node.nina.intro',
         nodes: {
-            'node.nina.intro': { id: 'node.nina.intro', characterId: 'character.nina', text: "Eleanor just found us! Children's cupcakes have been popular, but before I grow I want to understand this neighborhood.", choices: [
-                { id: 'choice.nina.market', text: "Let's look at the market.", effects: [{ type: 'start_quest', questId: 'quest.businesses' }, { type: 'set_world_flag', flagId: 'world.phase2.market_ready', value: true }], close: true },
+            'node.nina.intro': { id: 'node.nina.intro', characterId: 'character.nina', text: 'Eleanor just found us! Some customers ask whether we have a website before visiting. I want to understand the market before deciding what to do.', choices: [
+                { id: 'choice.nina.market', text: "Let's review fictional market information.", effects: [{ type: 'start_quest', questId: 'quest.businesses' }, { type: 'set_world_flag', flagId: 'world.phase2.market_ready', value: true }], close: true },
                 { id: 'choice.nina.question', text: "What's your question?", nextNodeId: 'node.nina.hint' }
             ] },
-            'node.nina.hint': { id: 'node.nina.hint', characterId: 'character.nina', text: 'Is this a growing area, and is there evidence of demand?', choices: [{ id: 'choice.nina.market_hint', text: "Let's look at the market.", effects: [{ type: 'start_quest', questId: 'quest.businesses' }, { type: 'set_world_flag', flagId: 'world.phase2.market_ready', value: true }], close: true }] },
-            'node.nina.after': { id: 'node.nina.after', characterId: 'character.nina', text: "Now I know what to investigate before deciding. I'd love to bring cupcakes to the festival!", conditions: [{ type: 'quest_completed', id: 'quest.businesses' }], choices: [{ id: 'choice.nina.done', text: 'Keep exploring.', close: true }] }
+            'node.nina.hint': { id: 'node.nina.hint', characterId: 'character.nina', text: 'Can fictional market information help me understand customer interest in business websites?', choices: [{ id: 'choice.nina.market_hint', text: "Let's review fictional market information.", effects: [{ type: 'start_quest', questId: 'quest.businesses' }, { type: 'set_world_flag', flagId: 'world.phase2.market_ready', value: true }], close: true }] },
+            'node.nina.after': { id: 'node.nina.after', characterId: 'character.nina', text: 'Eleanor’s visit brought a new customer question to my attention. The fictional market context gives me something to investigate; it does not guarantee a result.', conditions: [{ type: 'quest_completed', id: 'quest.businesses' }], choices: [{ id: 'choice.nina.done', text: 'Keep exploring.', close: true }] }
         }
     },
     {
         id: 'conversation.devon', startNodeId: 'node.devon.intro',
         nodes: {
-            'node.devon.intro': { id: 'node.devon.intro', characterId: 'character.devon', text: `Our ${COMMUNITY_ROLE_LABELS.banks} want to meet growing ${COMMUNITY_ROLE_LABELS.businesses}. Can you help me identify a potential prospect?`, choices: [
+            'node.devon.intro': { id: 'node.devon.intro', characterId: 'character.devon', text: `I’m President of Harbor Community Bank. We want to build relationships with ${COMMUNITY_ROLE_LABELS.businesses}. Can you help identify a potential prospect?`, choices: [
                 { id: 'choice.devon.prospect', text: 'Identify a fictional prospect.', effects: [{ type: 'start_quest', questId: 'quest.banks' }, { type: 'set_world_flag', flagId: 'world.phase2.prospect_ready', value: true }], close: true }
             ] },
-            'node.devon.after': { id: 'node.devon.after', characterId: 'character.devon', text: `Nina's business looks worth getting to know. I'll introduce her to ${COMMUNITY_ROLE_LABELS.banks} and share Sprocket as a resource for her hiring and onboarding planning.`, conditions: [{ type: 'quest_completed', id: 'quest.banks' }], choices: [{ id: 'choice.devon.done', text: 'Keep exploring.', close: true }] }
+            'node.devon.after': { id: 'node.devon.after', characterId: 'character.devon', text: `Nina’s business looks worth getting to know. I’ll introduce her to ${COMMUNITY_ROLE_LABELS.banks} and share Sprocket as a resource for structuring an owner interview.`, conditions: [{ type: 'quest_completed', id: 'quest.banks' }], choices: [{ id: 'choice.devon.done', text: 'Keep exploring.', close: true }] }
         }
     },
     {
         id: 'conversation.sarah', startNodeId: 'node.sarah.intro',
         nodes: {
-            'node.sarah.intro': { id: 'node.sarah.intro', characterId: 'character.sarah', text: "We've got a festival to put together! Nina can bring treats, and the community wants ways to participate.", choices: [
-                { id: 'choice.sarah.match', text: 'Explore local community stories.', effects: [{ type: 'start_quest', questId: 'quest.partnerships' }, { type: 'set_world_flag', flagId: 'world.phase2.festival_match_ready', value: true }], close: true }
+            'node.sarah.intro': { id: 'node.sarah.intro', characterId: 'character.sarah', text: 'I direct the Chamber of Commerce. Let’s bring local businesses and community groups together for the festival.', choices: [
+                { id: 'choice.sarah.match', text: 'Explore local community stories.', effects: [{ type: 'start_quest', questId: 'quest.partnerships' }, { type: 'set_world_flag', flagId: 'world.phase2.festival_match_ready', value: true }], close: true },
+                { id: 'choice.sarah.directory', text: 'Review a proposed private Townica directory.', effects: [{ type: 'set_world_flag', flagId: 'world.private_directory_proposal_open', value: true }], nextNodeId: 'node.sarah.directory_proposed' }
             ] },
-            'node.sarah.after': { id: 'node.sarah.after', characterId: 'character.sarah', text: 'Now everyone has a place to contribute!', conditions: [{ type: 'quest_completed', id: 'quest.partnerships' }], choices: [{ id: 'choice.sarah.done', text: 'Keep exploring.', close: true }] }
+            'node.sarah.directory_proposed': { id: 'node.sarah.directory_proposed', characterId: 'character.sarah', text: 'A private member directory is a proposal only. The product capability needs confirmation before we treat it as available.', choices: [{ id: 'choice.sarah.directory_close', text: 'Understood.', close: true }] },
+            'node.sarah.after': { id: 'node.sarah.after', characterId: 'character.sarah', text: 'The Chamber can welcome Local Businesses and Community Partners into the festival. People can also discover their community contributions through Giving Stories.', conditions: [{ type: 'quest_completed', id: 'quest.partnerships' }], choices: [{ id: 'choice.sarah.done', text: 'Keep exploring.', close: true }] }
         }
     },
     {
         id: 'conversation.grace', startNodeId: 'node.grace.intro',
         nodes: {
-            'node.grace.intro': { id: 'node.grace.intro', characterId: 'character.grace', text: "Let's help people discover businesses that support local initiatives.", choices: [{ id: 'choice.grace.stories', text: 'Explore the community stories.', effects: [{ type: 'set_world_flag', flagId: 'world.phase2.festival_match_ready', value: true }], close: true }] },
-            'node.grace.after': { id: 'node.grace.after', characterId: 'character.grace', text: 'People can discover the stories behind those contributions.', conditions: [{ type: 'quest_completed', id: 'quest.partnerships' }], choices: [{ id: 'choice.grace.done', text: 'Keep exploring.', close: true }] }
+            'node.grace.intro': { id: 'node.grace.intro', characterId: 'character.grace', text: 'I use Giving Stories to help people discover businesses that support community initiatives.', choices: [{ id: 'choice.grace.stories', text: 'Explore the community stories.', effects: [{ type: 'set_world_flag', flagId: 'world.phase2.festival_match_ready', value: true }], close: true }] },
+            'node.grace.after': { id: 'node.grace.after', characterId: 'character.grace', text: 'Petal & Pine’s Growing Something Beautiful story shows how a business supported Riverside Community Garden.', conditions: [{ type: 'quest_completed', id: 'quest.partnerships' }], choices: [{ id: 'choice.grace.done', text: 'Keep exploring.', close: true }] }
         }
     }
 ];
@@ -447,7 +455,7 @@ export const PHASE2_CONTENT_PACKAGE: ContentPackage = {
     ]
 };
 
-export const CONTENT_PACKAGES: ContentPackage[] = [CORE_CONTENT_PACKAGE, PHASE2_CONTENT_PACKAGE];
+export const CONTENT_PACKAGES: ContentPackage[] = [CORE_CONTENT_PACKAGE, PHASE2_CONTENT_PACKAGE, PHASE3_CONTENT_PACKAGE];
 
 export const ALL_QUESTS = CONTENT_PACKAGES.flatMap((contentPackage) => contentPackage.quests);
 export const ALL_CONVERSATIONS = CONTENT_PACKAGES.flatMap((contentPackage) => contentPackage.conversations);
