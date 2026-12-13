@@ -426,11 +426,18 @@ export abstract class WorldScene extends Scene {
         const target = this.interactions.nearest(this.mobi.x, this.mobi.y, 76);
         if (!target) return;
         if (target.isCharacter) {
+            const characterId = target.id ?? 'character.unknown';
             gameSession.events.emit({
                 type: 'character_interacted',
-                characterId: target.id ?? 'character.unknown',
+                characterId,
                 locationId: this.currentLocationId
             });
+            const interactionFlag = `world.character_interacted.${characterId}`;
+            if (gameSession.state.worldFlags[interactionFlag] !== true) {
+                gameSession.state.worldFlags[interactionFlag] = true;
+                gameSession.events.emit({ type: 'world_flag_changed', flagId: interactionFlag, value: true });
+                gameSession.persist();
+            }
         } else if (target.id) {
             gameSession.events.emit({
                 type: 'object_interacted', objectId: target.id,
