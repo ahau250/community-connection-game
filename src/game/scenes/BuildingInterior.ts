@@ -25,7 +25,9 @@ export class BuildingInterior extends WorldScene {
         this.roomType = definition.roomType;
         this.config = definition;
         gameSession.state.activeInteriorId = interiorId;
-        super.create({ x: data.x, y: data.y, spawn: data.spawn });
+        super.create(data.x !== undefined && data.y !== undefined
+            ? { x: data.x, y: data.y }
+            : { spawn: data.spawn ?? definition.entrySpawn ?? 'bottom' });
     }
 
     protected override drawEnvironment (): void {

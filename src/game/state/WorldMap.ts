@@ -21,6 +21,7 @@ export interface RegionConfig {
     exits: ExitLink[];
     width?: number;
     height?: number;
+    entrySpawn?: SpawnSide;
 }
 
 export const WORLD_WIDTH = 1600;

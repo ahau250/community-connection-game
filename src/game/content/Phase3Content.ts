@@ -42,7 +42,7 @@ const interior = (
     ground: number, accent: number, roomType: InteriorDefinition['roomType']
 ): InteriorDefinition => ({
     id, key: 'BuildingInterior', locationId, name, subtitle, ground, accent,
-    roomType, width: 960, height: 640, exits: []
+    roomType, width: 960, height: 640, entrySpawn: 'bottom', exits: []
 });
 
 export const BUILDING_INTERIORS: Record<string, InteriorDefinition> = {

@@ -27,7 +27,7 @@ const {
     MARKET_MAKEUP_GEOGRAPHY,
     ADDITIONAL_PRODUCT_EXPERIENCES, PROSPECT_BUSINESSES, TOWNICA_CATEGORIES
 } = require('../.test-build/game/content/ProductExperienceContent.js');
-const { REGIONS, WORLD_SCENES } = require('../.test-build/game/state/WorldMap.js');
+const { REGIONS, spawnPosition, WORLD_SCENES } = require('../.test-build/game/state/WorldMap.js');
 
 function makeStorage () {
     const values = new Map();
@@ -310,6 +310,10 @@ test('Phase 3 world content registers the requested cast, interiors, and physica
         const interiorIds = Object.keys(BUILDING_INTERIORS);
         assert.equal(interiorIds.length, 5);
         assert.ok(Object.values(BUILDING_INTERIORS).every((room) => room.width === 960 && room.height === 640));
+            assert.ok(Object.values(BUILDING_INTERIORS).every((room) => room.entrySpawn === 'bottom'));
+            const chamberSpawn = spawnPosition(BUILDING_INTERIORS['interior.chamber_house'].entrySpawn,
+                BUILDING_INTERIORS['interior.chamber_house'].width, BUILDING_INTERIORS['interior.chamber_house'].height);
+            assert.ok(chamberSpawn.y > 312 + 17);
         const entrances = PHASE3_WORLD_INTERACTIONS.filter((interaction) => interaction.kind === 'enter_interior');
         assert.deepEqual(entrances.map((interaction) => interaction.interiorId).sort(), interiorIds.sort());
         assert.ok(ALL_LOCATIONS.some((location) => location.displayName === 'Harbor Community Bank'));
