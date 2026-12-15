@@ -524,3 +524,17 @@ test('festival discoveries persist independently of arcade scores', () => {
     assert.equal(loaded.festivalDiscoveries['character.nina'], true);
     assert.deepEqual(loaded.festivalBestScores, {});
 });
+
+test('development festival access is session-only and does not change story flags', () => {
+    const { GameSession } = require('../.test-build/game/state/GameSession.js');
+    const session = new GameSession();
+    session.resetMode('mode.supports');
+    assert.equal(session.state.festivalAccess, false);
+    session.enableDevelopmentFestival();
+    assert.equal(session.isDevelopmentFestivalAccessEnabled(), true);
+    assert.equal(session.state.festivalAccess, false);
+    session.state.festivalBestScores.target_toss = 99;
+    session.resetDevelopmentArcade();
+    assert.deepEqual(session.state.festivalBestScores, {});
+    assert.equal(session.state.connections.supports, false);
+});

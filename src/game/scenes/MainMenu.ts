@@ -52,10 +52,29 @@ export class MainMenu extends Scene
                 this.startMode(mode.id);
             });
         });
+        if (import.meta.env.DEV) {
+            this.addDevButton(370, 565, 'DEV: FESTIVAL ARCADE', () => {
+                gameSession.enableDevelopmentFestival();
+                this.scene.start('FestivalGrounds', { spawn: 'bottom' });
+            });
+            this.addDevButton(590, 565, 'DEV: RESET ARCADE TEST', () => {
+                gameSession.resetDevelopmentArcade();
+            });
+        }
         this.add.text(480, 600, 'PROTOTYPE  /  PLACEHOLDER ART', {
             fontFamily: 'Trebuchet MS, sans-serif', fontSize: '12px', color: '#bdd0b1',
             align: 'center'
         }).setOrigin(0.5);
+    }
+
+    private addDevButton (x: number, y: number, label: string, action: () => void): void {
+        const button = this.add.rectangle(x, y, 190, 28, 0x314942)
+            .setStrokeStyle(1, 0xf0d98f).setInteractive({ useHandCursor: true });
+        const text = this.add.text(x, y, label, {
+            fontFamily: 'Trebuchet MS, sans-serif', fontSize: '9px', color: '#f0d98f', align: 'center'
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        button.on('pointerdown', action);
+        text.on('pointerdown', action);
     }
 
     private addButton (x: number, y: number, label: string, action: () => void): void

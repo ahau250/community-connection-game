@@ -11,6 +11,7 @@ import { WorldSave } from './WorldSave';
 import type { SceneKey } from './WorldMap';
 
 export class GameSession {
+    private developmentFestivalAccess = false;
     state: GameState = WorldSave.loadState('mode.full');
     readonly events = new GameEventBus();
     readonly quests = new QuestEngine(ALL_QUESTS, this.state, this.events);
@@ -92,6 +93,19 @@ export class GameSession {
         const current = this.state.festivalMedals[gameId];
         if (!current || rank[medal] > rank[current]) this.state.festivalMedals[gameId] = medal;
         this.persist();
+    }
+
+    enableDevelopmentFestival (): void {
+        this.developmentFestivalAccess = true;
+    }
+
+    resetDevelopmentArcade (): void {
+        this.state.festivalBestScores = {};
+        this.state.festivalMedals = {};
+    }
+
+    isDevelopmentFestivalAccessEnabled (): boolean {
+        return this.developmentFestivalAccess;
     }
 
     reset (): void {

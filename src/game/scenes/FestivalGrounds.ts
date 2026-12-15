@@ -19,7 +19,8 @@ export class FestivalGrounds extends WorldScene {
     protected override additionalModalOpen (): boolean { return this.arcade?.isOpen === true; }
 
     override create (data: { spawn?: 'top' | 'bottom'; x?: number; y?: number } = {}): void {
-        if (!gameSession.state.festivalAccess && gameSession.state.worldFlags['festival_unlocked'] !== true) {
+        if (!gameSession.state.festivalAccess && gameSession.state.worldFlags['festival_unlocked'] !== true
+            && !gameSession.isDevelopmentFestivalAccessEnabled()) {
             this.scene.start('TownSquare', { spawn: 'center' });
             return;
         }
@@ -83,7 +84,6 @@ export class FestivalGrounds extends WorldScene {
     }
 
     protected override registerInteractions (): void {
-        super.registerInteractions();
         this.addInteraction({ id: 'object.festival.exit', x: 800, y: 1040, label: 'Return to Town Square', action: () => this.scene.start('TownSquare', { spawn: 'center' }) });
         this.addInteraction({ id: 'object.festival.stage', x: 800, y: 285, label: 'Main stage', dialogue: 'The stage is ready for festival announcements.' });
         this.addInteraction({ id: 'object.festival.prize_booth', x: 1320, y: 700, label: 'Prize booth', action: () => this.showPrizeBooth() });
@@ -117,7 +117,10 @@ export class FestivalGrounds extends WorldScene {
     }
 
     update (time: number, delta: number): void {
-        if (this.arcade?.isOpen) return;
+        if (this.arcade?.isOpen) {
+            this.arcade.update(time, delta);
+            return;
+        }
         super.update(time, delta);
     }
 

@@ -20,23 +20,25 @@ export interface FestivalArcadeDefinition {
     instructions: string;
     unlockFlag: string | null;
     medalThresholds: { silver: number; gold: number };
+    medalMetric?: 'score' | 'moves';
+    minimumGoldHearts?: number;
 }
 
 export const FESTIVAL_ARCADE_DEFINITIONS: FestivalArcadeDefinition[] = [
-    { id: 'target_toss', title: 'Target Toss', instructions: 'Click the targets in three short rounds.', unlockFlag: 'festival_access', medalThresholds: { silver: 2, gold: 3 } },
-    { id: 'cupcake_catch', title: 'Cupcake Catch', instructions: 'Move the basket with A/D or arrow keys and catch the cupcakes.', unlockFlag: 'world.nina_expanded_complete', medalThresholds: { silver: 4, gold: 7 } },
-    { id: 'memory_match', title: 'Memory Match', instructions: 'Flip cards and match both pairs.', unlockFlag: 'world.theo_sprocket_complete', medalThresholds: { silver: 2, gold: 2 } },
-    { id: 'mobi_dash', title: 'MOBI Dash', instructions: 'Dodge and collect five stars with the arrow keys.', unlockFlag: 'world.milo_presence_complete', medalThresholds: { silver: 4, gold: 7 } }
+    { id: 'target_toss', title: 'Target Toss', instructions: 'Click the targets in three short rounds.', unlockFlag: 'festival_access', medalThresholds: { silver: 150, gold: 300 } },
+    { id: 'cupcake_catch', title: 'Cupcake Catch', instructions: 'Move the basket with A/D or arrow keys and catch the cupcakes.', unlockFlag: 'world.nina_expanded_complete', medalThresholds: { silver: 100, gold: 200 } },
+    { id: 'memory_match', title: 'Memory Match', instructions: 'Flip 12 cards and match all six pairs in as few moves as possible.', unlockFlag: 'world.theo_sprocket_complete', medalThresholds: { silver: 18, gold: 12 }, medalMetric: 'moves' },
+    { id: 'mobi_dash', title: 'MOBI Dash', instructions: 'Dodge obstacles and collect stars with the arrow keys. Keep at least one heart for gold.', unlockFlag: 'world.milo_presence_complete', medalThresholds: { silver: 100, gold: 200 }, minimumGoldHearts: 1 }
 ];
 
 export const FESTIVAL_GUESTS = [
-    { characterId: 'character.mayor', x: 800, y: 190 },
+    { characterId: 'character.mayor', x: 800, y: 300 },
     { characterId: 'character.nina', x: 520, y: 420 },
     { characterId: 'character.devon', x: 820, y: 420 },
     { characterId: 'character.sarah', x: 1120, y: 420 },
-    { characterId: 'character.grace', x: 1280, y: 720 },
-    { characterId: 'character.milo', x: 420, y: 720 },
-    { characterId: 'character.amara', x: 680, y: 720 },
-    { characterId: 'character.theo', x: 940, y: 720 },
-    { characterId: 'character.kai', x: 1120, y: 720 }
+    { characterId: 'character.grace', x: 1450, y: 600 },
+    { characterId: 'character.milo', x: 220, y: 600 },
+    { characterId: 'character.amara', x: 500, y: 940 },
+    { characterId: 'character.theo', x: 850, y: 940 },
+    { characterId: 'character.kai', x: 1100, y: 600 }
 ] as const;
