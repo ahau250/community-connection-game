@@ -79,10 +79,19 @@ export class GameSession {
         if (!this.festivalReady()) return false;
         if (!this.state.worldFlags.festival_unlocked) {
             this.state.worldFlags.festival_unlocked = true;
+            this.state.festivalAccess = true;
             this.events.emit({ type: 'world_flag_changed', flagId: 'festival_unlocked', value: true });
         }
         this.persist();
         return true;
+    }
+
+    recordFestivalScore (gameId: string, score: number, medal: 'bronze' | 'silver' | 'gold'): void {
+        this.state.festivalBestScores[gameId] = Math.max(this.state.festivalBestScores[gameId] ?? 0, score);
+        const rank = { bronze: 1, silver: 2, gold: 3 };
+        const current = this.state.festivalMedals[gameId];
+        if (!current || rank[medal] > rank[current]) this.state.festivalMedals[gameId] = medal;
+        this.persist();
     }
 
     reset (): void {

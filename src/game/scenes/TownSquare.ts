@@ -83,7 +83,7 @@ export class TownSquare extends WorldScene {
                     this.showFeedback('FESTIVAL STAGE', 'The finale unlocks when the four borough main stories are complete. Those story packages have not been authored yet.');
                     return;
                 }
-                this.showFeedback('COMMUNITY FESTIVAL', 'The celebration is ready. Meet the Local Businesses, Community Banks, and Community Partners taking part.');
+                this.scene.start('FestivalGrounds', { spawn: 'bottom' });
             }
         });
     }

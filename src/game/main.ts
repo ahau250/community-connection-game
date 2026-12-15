@@ -1,5 +1,6 @@
 import { Boot } from './scenes/Boot';
 import { BuildingInterior } from './scenes/BuildingInterior';
+import { FestivalGrounds } from './scenes/FestivalGrounds';
 import { CivicGardens } from './scenes/CivicGardens';
 import { FinancialDistrict } from './scenes/FinancialDistrict';
 import { MainStreet } from './scenes/MainStreet';
@@ -26,6 +27,7 @@ const config: Phaser.Types.Core.GameConfig = {
     scene: [
         Boot,
         BuildingInterior,
+        FestivalGrounds,
         MainMenu,
         TownSquare,
         TownHall,

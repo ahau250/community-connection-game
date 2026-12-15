@@ -49,7 +49,7 @@ export class VictoryPanel {
             ];
             labels.forEach((buttonData, index) => this.addButton(480, 410 + index * 58, buttonData.label, buttonData.action));
         } else {
-            this.addButton(480, 320, 'Explore the Festival', actions.explore);
+            this.addButton(480, 320, 'Enter Festival Grounds', actions.explore);
             this.addButton(480, 378, "MOBI's Toolkit", actions.toolkit);
             this.addButton(480, 436, 'Play Again', actions.replay);
         }

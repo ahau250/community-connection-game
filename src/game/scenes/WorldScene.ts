@@ -5,7 +5,7 @@ import { COMMUNITY_ROLE_LABELS } from '../content/CommunityTerminology';
 import { COMMUNITY_BOARD_COPY, PHASE3_WORLD_INTERACTIONS } from '../content/Phase3Content';
 import { DialogueBox } from '../dialogue/DialogueBox';
 import { CommunityConnectionMinigamePanel } from '../minigames/CommunityConnectionMinigamePanel';
-import { InteractionRegistry, type InteractionTarget } from '../objects/InteractionRegistry';
+import { canLaunchCharacterMinigame, InteractionRegistry, type InteractionTarget } from '../objects/InteractionRegistry';
 import { gameSession } from '../state/GameSession';
 import {
     SCENE_DISPLAY_NAMES, WORLD_HEIGHT, WORLD_WIDTH, spawnPosition,
@@ -15,6 +15,7 @@ import { UtilityBelt } from '../ui/UtilityBelt';
 import { QuestJournal } from '../ui/QuestJournal';
 import { ProgressHud } from '../ui/ProgressHud';
 import { VictoryPanel } from '../ui/VictoryPanel';
+import { FestivalCinematicPanel } from '../ui/FestivalCinematicPanel';
 import { isStateConditionMet } from '../systems/WorldObjectState';
 
 interface SceneStartData {
@@ -48,6 +49,7 @@ export abstract class WorldScene extends Scene {
     private minigamePanel!: CommunityConnectionMinigamePanel;
     private progressHud!: ProgressHud;
     private victoryPanel!: VictoryPanel;
+    private cinematicPanel!: FestivalCinematicPanel;
     private removeEventListener: (() => void) | null = null;
     private removeKeyboardListener: (() => void) | null = null;
 
@@ -59,6 +61,7 @@ export abstract class WorldScene extends Scene {
     protected get worldWidth (): number { return this.config.width ?? WORLD_WIDTH; }
     protected get worldHeight (): number { return this.config.height ?? WORLD_HEIGHT; }
     protected get currentLocationId (): string { return this.config.locationId ?? gameSession.locationId(this.config.key); }
+    protected additionalModalOpen (): boolean { return false; }
 
     create (data: SceneStartData = {}): void {
         this.obstacles.length = 0;
@@ -98,55 +101,19 @@ export abstract class WorldScene extends Scene {
         this.minigamePanel = new CommunityConnectionMinigamePanel(this, gameSession.minigames);
         this.progressHud = new ProgressHud(this, () => gameSession.state, () => this.config.key);
         this.victoryPanel = new VictoryPanel(this);
+        this.cinematicPanel = new FestivalCinematicPanel(this);
         this.prompt = this.add.text(this.scale.width / 2, 78, '', {
             fontFamily: 'Trebuchet MS, sans-serif', fontSize: '14px', color: '#fff4d5',
             backgroundColor: '#263b37', padding: { x: 9, y: 6 }
         }).setOrigin(0.5).setScrollFactor(0).setDepth(60).setVisible(false);
         this.keys = this.input.keyboard!.addKeys({
-            up: 'W', down: 'S', left: 'A', right: 'D', interact: 'E', escape: 'ESC',
+            up: 'W', down: 'S', left: 'A', right: 'D', interact: 'E', escape: 'ESC', shift: 'SHIFT',
             journal: 'J', belt: 'I', confirm: 'ENTER', upArrow: 'UP', downArrow: 'DOWN',
             leftArrow: 'LEFT', rightArrow: 'RIGHT', digit1: 'ONE', digit2: 'TWO',
             digit3: 'THREE', digit4: 'FOUR', digit5: 'FIVE'
         }) as Record<string, Input.Keyboard.Key>;
-        const keyboardHandler = (event: KeyboardEvent): void => {
-            if (event.key === 'Escape') {
-                if (this.minigamePanel.isOpen) this.minigamePanel.cancel();
-                else if (this.utilityBelt.isOpen) this.utilityBelt.close();
-                else if (this.journal.isOpen) this.journal.close();
-                else if (this.dialogue.isOpen) this.dialogue.close();
-                else if (this.victoryPanel.isOpen) this.victoryPanel.close();
-                return;
-            }
-            if (this.victoryPanel.isOpen) return;
-            const digitMatch = event.code.match(/(?:Digit|Numpad)([1-5])/);
-            const digitIndex = digitMatch ? Number(digitMatch[1]) - 1 : Number(event.key) - 1;
-            if (this.minigamePanel.isOpen) {
-                if (digitIndex >= 0 && digitIndex <= 3) this.minigamePanel.answerIndex(digitIndex);
-                return;
-            }
-            if (this.utilityBelt.isOpen) {
-                if (digitIndex >= 0 && digitIndex <= 4) {
-                    if (event.shiftKey) this.utilityBelt.selectNextMode(digitIndex);
-                    else this.utilityBelt.selectIndex(digitIndex);
-                }
-                return;
-            }
-            if (event.key === 'Enter' || event.code === 'Space') {
-                if (this.dialogue.isOpen && this.dialogue.currentChoiceCount > 0) this.dialogue.confirmSelection();
-                return;
-            }
-            if (event.key.toLowerCase() === 'e') {
-                if (this.dialogue.isOpen && this.dialogue.currentChoiceCount === 0) this.dialogue.close();
-                else if (!this.dialogue.isOpen && !this.journal.isOpen) this.interact();
-                return;
-            }
-            if (this.dialogue.isOpen) {
-                if (digitIndex >= 0 && digitIndex <= 3) this.dialogue.choose(digitIndex);
-            }
-        };
-        this.input.keyboard!.on('keydown', keyboardHandler);
-        this.removeKeyboardListener = () => this.input.keyboard!.off('keydown', keyboardHandler);
-
+        this.input.keyboard!.on('keydown', this.handleKeyboardInput, this);
+        this.removeKeyboardListener = () => this.input.keyboard!.off('keydown', this.handleKeyboardInput, this);
         this.removeEventListener = gameSession.events.on((event) => {
             if (event.type === 'save_completed' || event.type === 'save_failed') {
                 this.utilityBelt.setSaved(event.type === 'save_completed');
@@ -172,30 +139,40 @@ export abstract class WorldScene extends Scene {
     }
 
     update (time: number, delta: number): void {
+        if (Input.Keyboard.JustDown(this.keys.escape)) {
+            if (this.cinematicPanel.isOpen) this.cinematicPanel.close();
+            else if (this.minigamePanel.isOpen) this.minigamePanel.cancel();
+            else if (this.utilityBelt.isOpen) this.utilityBelt.close();
+            else if (this.journal.isOpen) this.journal.close();
+            else if (this.dialogue.isOpen) this.dialogue.close();
+            else if (this.victoryPanel.isOpen) this.victoryPanel.close();
+            return;
+        }
         if (this.victoryPanel.isOpen) {
+            return;
+        }
+        if (this.cinematicPanel.isOpen) {
+            this.progressHud.update(true);
             return;
         }
         if (this.minigamePanel.isOpen) {
             return;
         }
-        this.progressHud.update(this.dialogue.isOpen || this.utilityBelt.isOpen || this.journal.isOpen || this.minigamePanel.isOpen);
         if (this.utilityBelt.isOpen) {
-            if (Input.Keyboard.JustDown(this.keys.belt)) this.utilityBelt.close();
+            this.progressHud.update(true);
             return;
         }
         if (this.dialogue.isOpen) {
-            if (Input.Keyboard.JustDown(this.keys.belt)) this.utilityBelt.toggle();
-            else if (Input.Keyboard.JustDown(this.keys.upArrow)) this.dialogue.moveSelection(-1);
+            if (Input.Keyboard.JustDown(this.keys.upArrow)) this.dialogue.moveSelection(-1);
             else if (Input.Keyboard.JustDown(this.keys.downArrow)) this.dialogue.moveSelection(1);
+            this.progressHud.update(true);
             return;
         }
         if (this.journal.isOpen) {
-            if (Input.Keyboard.JustDown(this.keys.journal)) this.journal.close();
+            this.progressHud.update(true);
             return;
         }
-
-        if (Input.Keyboard.JustDown(this.keys.journal)) { this.journal.toggle(); return; }
-        if (Input.Keyboard.JustDown(this.keys.belt)) { this.utilityBelt.toggle(); return; }
+        this.progressHud.update(false);
 
         const keyboard = this.input.keyboard!;
         const up = this.keys.up.isDown || keyboard.keys[Input.Keyboard.KeyCodes.UP]?.isDown;
@@ -215,6 +192,58 @@ export abstract class WorldScene extends Scene {
         this.tryExit();
         this.updateInteractionPrompt();
         if (time - this.lastSaveAt > 1800) this.savePosition();
+    }
+
+    private handleKeyboardInput (event: KeyboardEvent): void {
+        if (event.key === 'Escape') {
+            if (this.cinematicPanel.isOpen) this.cinematicPanel.close();
+            else if (this.minigamePanel.isOpen) this.minigamePanel.cancel();
+            else if (this.utilityBelt.isOpen) this.utilityBelt.close();
+            else if (this.journal.isOpen) this.journal.close();
+            else if (this.dialogue.isOpen) this.dialogue.close();
+            else if (this.victoryPanel.isOpen) this.victoryPanel.close();
+            return;
+        }
+        if (this.victoryPanel.isOpen) return;
+        if (this.additionalModalOpen()) return;
+        if (this.cinematicPanel.isOpen) {
+            if (event.key === 'Enter' || event.code === 'Space') this.cinematicPanel.advance();
+            return;
+        }
+        const digitMatch = event.code.match(/(?:Digit|Numpad)([1-5])/);
+        const digitIndex = digitMatch ? Number(digitMatch[1]) - 1 : Number(event.key) - 1;
+        if (this.minigamePanel.isOpen) {
+            if (digitIndex >= 0 && digitIndex <= 3) this.minigamePanel.answerIndex(digitIndex);
+            return;
+        }
+        if (this.utilityBelt.isOpen) {
+            if (digitIndex >= 0 && digitIndex <= 4) {
+                if (event.shiftKey) this.utilityBelt.selectNextMode(digitIndex);
+                else this.utilityBelt.selectIndex(digitIndex);
+            } else if (event.key.toLowerCase() === 'i') {
+                this.utilityBelt.close();
+            }
+            return;
+        }
+        if (this.dialogue.isOpen) {
+            if (event.key.toLowerCase() === 'i') {
+                this.utilityBelt.toggle();
+            } else if (event.key === 'Enter' || event.code === 'Space') {
+                if (this.dialogue.currentChoiceCount > 0) this.dialogue.confirmSelection();
+            } else if (digitIndex >= 0 && digitIndex <= 3) {
+                this.dialogue.choose(digitIndex);
+            } else if (event.key.toLowerCase() === 'e' && this.dialogue.currentChoiceCount === 0) {
+                this.dialogue.close();
+            }
+            return;
+        }
+        if (this.journal.isOpen) {
+            if (event.key.toLowerCase() === 'j') this.journal.close();
+            return;
+        }
+        if (event.key.toLowerCase() === 'j') { this.journal.toggle(); return; }
+        if (event.key.toLowerCase() === 'i') { this.utilityBelt.toggle(); return; }
+        if (event.key.toLowerCase() === 'e') this.interact();
     }
 
     protected drawEnvironment (): void {
@@ -289,7 +318,7 @@ export abstract class WorldScene extends Scene {
                     this.showFeedback(definition.title ?? definition.label, text);
                 };
             } else if (definition.kind === 'start_minigame' && definition.minigameId) {
-                action = () => this.startMinigame(definition.minigameId!);
+                action = () => this.startMinigame(definition.minigameId!, undefined, definition.completionFlag);
             } else if (definition.kind === 'open_tool_belt') {
                 action = () => this.openUtilityBelt();
             }
@@ -446,6 +475,8 @@ export abstract class WorldScene extends Scene {
         }
         const characterQuest = target.id
             ? ALL_QUESTS.find((quest) => quest.characterIds.includes(target.id!)) : undefined;
+        const questActive = characterQuest
+            ? gameSession.quests.status(characterQuest.id) === 'active' : false;
         const questComplete = characterQuest
             ? gameSession.quests.status(characterQuest.id) === 'completed' : false;
         const minigameReady = target.minigameId
@@ -453,7 +484,8 @@ export abstract class WorldScene extends Scene {
         const minigameComplete = target.minigameCompleteFlag
             && gameSession.state.worldFlags[target.minigameCompleteFlag] === true;
         if (target.action) target.action();
-        else if (minigameReady && !questComplete && !minigameComplete) {
+        else if (canLaunchCharacterMinigame(Boolean(characterQuest), questActive,
+            Boolean(minigameReady), Boolean(minigameComplete)) && !questComplete) {
             this.startMinigame(target.minigameId!, target.conversationId, target.minigameCompleteFlag);
         }
         else if (target.conversationId) this.startConversation(target.conversationId);
@@ -530,13 +562,17 @@ export abstract class WorldScene extends Scene {
     }
 
     private showFullVictory (): void {
-        gameSession.state.victoryShown = true;
-        gameSession.state.worldFlags['world.phase2.victory_shown'] = true;
-        gameSession.persist();
-        this.victoryPanel.showFull({
-            explore: () => {},
+        if (this.cinematicPanel.isOpen || this.victoryPanel.isOpen) return;
+        this.cinematicPanel.show(() => {
+            gameSession.state.victoryShown = true;
+            gameSession.state.festivalAccess = true;
+            gameSession.state.worldFlags['world.phase2.victory_shown'] = true;
+            gameSession.persist();
+            this.victoryPanel.showFull({
+            explore: () => this.scene.start('FestivalGrounds', { spawn: 'bottom' }),
             toolkit: () => this.openUtilityBelt(),
             replay: () => this.scene.start('MainMenu')
+            });
         });
     }
 

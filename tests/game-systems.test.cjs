@@ -16,6 +16,7 @@ const { MinigameFramework } = require('../.test-build/game/systems/MinigameFrame
 const { festivalReady, getCommunityProgress } = require('../.test-build/game/systems/CommunityProgress.js');
 const { AchievementSystem } = require('../.test-build/game/systems/AchievementSystem.js');
 const { isWorldObjectVisible } = require('../.test-build/game/systems/WorldObjectState.js');
+const { canLaunchCharacterMinigame } = require('../.test-build/game/objects/InteractionRegistry.js');
 const { COMMUNITY_ROLE_LABELS } = require('../.test-build/game/content/CommunityTerminology.js');
 const {
     BUILDING_INTERIORS, PHASE3_CHARACTERS, PHASE3_CONTENT_PACKAGE,
@@ -28,6 +29,7 @@ const {
     ADDITIONAL_PRODUCT_EXPERIENCES, PROSPECT_BUSINESSES, TOWNICA_CATEGORIES
 } = require('../.test-build/game/content/ProductExperienceContent.js');
 const { REGIONS, spawnPosition, WORLD_SCENES } = require('../.test-build/game/state/WorldMap.js');
+const { FESTIVAL_ARCADE_DEFINITIONS, FESTIVAL_CINEMATIC_LINES } = require('../.test-build/game/content/FestivalContent.js');
 
 function makeStorage () {
     const values = new Map();
@@ -350,75 +352,104 @@ test('Phase 3 world content registers the requested cast, interiors, and physica
     });
 
 test('all focused journeys complete only their selected role', () => {
+    const content = require('../.test-build/game/content/GameContent.js');
+    const journeys = [
+        ['mode.supports', 'quest.supports', 'supports'],
+        ['mode.businesses', 'quest.businesses', 'businesses'],
+        ['mode.banks', 'quest.banks', 'banks'],
+        ['mode.partnerships', 'quest.partnerships', 'partnerships']
+    ];
+    for (const [modeId, questId, connection] of journeys) {
+        const state = createInitialGameState(modeId);
+        const events = new GameEventBus();
+        const quests = new QuestEngine(content.PHASE2_QUESTS, state, events);
+        let completedMode = null;
+        events.on((event) => { if (event.type === 'journey_complete') completedMode = event.modeId; });
+        assert.equal(quests.start(questId), true);
+        const quest = content.PHASE2_QUESTS.find((item) => item.id === questId);
+        events.emit({ type: 'minigame_completed', minigameId: quest.objectives[0].targetId, result: 'success' });
+        assert.equal(state.connections[connection], true);
+        assert.equal(Object.entries(state.connections).filter(([, value]) => value).length, 1);
+        assert.equal(completedMode, modeId);
+        assert.equal(state.worldFlags['world.festival_ready'], undefined);
+    }
+});
 
-            const content = require('../.test-build/game/content/GameContent.js');
-            const journeys = [
-                ['mode.supports', 'quest.supports', 'supports'],
-                ['mode.businesses', 'quest.businesses', 'businesses'],
-                ['mode.banks', 'quest.banks', 'banks'],
-                ['mode.partnerships', 'quest.partnerships', 'partnerships']
-            ];
-            for (const [modeId, questId, connection] of journeys) {
-                const state = createInitialGameState(modeId);
-                const events = new GameEventBus();
-                const quests = new QuestEngine(content.PHASE2_QUESTS, state, events);
-                let completedMode = null;
-                events.on((event) => { if (event.type === 'journey_complete') completedMode = event.modeId; });
-                assert.equal(quests.start(questId), true);
-                const quest = content.PHASE2_QUESTS.find((item) => item.id === questId);
-                events.emit({ type: 'minigame_completed', minigameId: quest.objectives[0].targetId, result: 'success' });
-                assert.equal(state.connections[connection], true);
-                assert.equal(Object.entries(state.connections).filter(([, value]) => value).length, 1);
-                assert.equal(completedMode, modeId);
-                assert.equal(state.worldFlags['world.festival_ready'], undefined);
-            }
-        });
+test('Townica Free and MAX remain modes of the existing Townica device', () => {
+    const state = createInitialGameState();
+    const events = new GameEventBus();
+    const selection = new ToolSelection(state, events);
+    assert.equal(ALL_TOOLS.filter((tool) => tool.id === 'tool.townica').length, 1);
+    assert.equal(selection.select('tool.townica', 'townica.free'), true);
+    assert.equal(selection.select('tool.townica', 'townica.max'), true);
+    assert.equal(state.selectedToolId, 'tool.townica');
+    assert.equal(state.selectedToolModeId, 'townica.max');
+});
 
-        test('Townica Free and MAX remain modes of the existing Townica device', () => {
-            const state = createInitialGameState();
-            const events = new GameEventBus();
-            const selection = new ToolSelection(state, events);
-            assert.equal(ALL_TOOLS.filter((tool) => tool.id === 'tool.townica').length, 1);
-            assert.equal(selection.select('tool.townica', 'townica.free'), true);
-            assert.equal(state.selectedToolId, 'tool.townica');
-            assert.equal(selection.select('tool.townica', 'townica.max'), true);
-            assert.equal(state.selectedToolId, 'tool.townica');
-            assert.equal(state.selectedToolModeId, 'townica.max');
-        });
+test('mode reset preserves stable IDs and clears only the selected mode slot', () => {
+    const fullState = createInitialGameState('mode.full');
+    fullState.connections.supports = true;
+    WorldSave.storeState(fullState);
+    const businessState = createInitialGameState('mode.businesses');
+    businessState.connections.businesses = true;
+    WorldSave.storeState(businessState);
+    const { GameSession } = require('../.test-build/game/state/GameSession.js');
+    const session = new GameSession();
+    assert.ok(session.minigames.launch(TEST_MINIGAME, 'tool.townica'));
+    session.resetMode('mode.supports');
+    assert.equal(session.state.modeId, 'mode.supports');
+    assert.equal(session.state.connections.supports, false);
+    assert.equal(session.minigames.isActive, false);
+    assert.equal(WorldSave.loadState('mode.businesses').connections.businesses, true);
+    assert.equal(WorldSave.loadState('mode.full').connections.supports, true);
+    assert.deepEqual(Object.keys(createInitialGameState().connections), ['supports', 'businesses', 'banks', 'partnerships']);
+});
 
-        test('mode reset preserves stable IDs and clears only the selected mode slot', () => {
-            const fullState = createInitialGameState('mode.full');
-            fullState.connections.supports = true;
-            WorldSave.storeState(fullState);
-            const businessState = createInitialGameState('mode.businesses');
-            businessState.connections.businesses = true;
-            WorldSave.storeState(businessState);
-            const { GameSession } = require('../.test-build/game/state/GameSession.js');
-            const session = new GameSession();
-            assert.ok(session.minigames.launch(TEST_MINIGAME, 'tool.townica'));
-            session.resetMode('mode.supports');
-            assert.equal(session.state.modeId, 'mode.supports');
-            assert.equal(session.state.connections.supports, false);
-            assert.equal(session.minigames.isActive, false);
-            assert.equal(WorldSave.loadState('mode.businesses').connections.businesses, true);
-            assert.equal(WorldSave.loadState('mode.full').connections.supports, true);
-            assert.deepEqual(Object.keys(createInitialGameState().connections), ['supports', 'businesses', 'banks', 'partnerships']);
-        });
+test('interior save state restores the active room and exterior return point', () => {
+    const state = createInitialGameState();
+    state.scene = 'BuildingInterior';
+    state.player = { x: 510, y: 320 };
+    state.activeInteriorId = 'interior.willow_cupcakery';
+    state.interiorReturn = { scene: 'MainStreet', x: 760, y: 380 };
+    WorldSave.storeState(state);
+    const loaded = WorldSave.loadState();
+    assert.equal(loaded.scene, 'BuildingInterior');
+    assert.equal(loaded.activeInteriorId, 'interior.willow_cupcakery');
+    assert.deepEqual(loaded.interiorReturn, { scene: 'MainStreet', x: 760, y: 380 });
+});
 
-        test('interior save state restores the active room and exterior return point', () => {
-        const state = createInitialGameState();
-        state.scene = 'BuildingInterior';
-        state.player = { x: 510, y: 320 };
-        state.activeInteriorId = 'interior.willow_cupcakery';
-        state.interiorReturn = { scene: 'MainStreet', x: 760, y: 380 };
-        WorldSave.storeState(state);
-        const loaded = WorldSave.loadState();
-        assert.equal(loaded.scene, 'BuildingInterior');
-        assert.equal(loaded.activeInteriorId, 'interior.willow_cupcakery');
-        assert.deepEqual(loaded.interiorReturn, { scene: 'MainStreet', x: 760, y: 380 });
+test('character product panels require an active quest when a quest is associated', () => {
+    assert.equal(canLaunchCharacterMinigame(true, false, true, false), false);
+    assert.equal(canLaunchCharacterMinigame(true, true, true, false), true);
+    assert.equal(canLaunchCharacterMinigame(true, true, true, true), false);
+    assert.equal(canLaunchCharacterMinigame(false, false, true, false), true);
+});
+
+test('Festival Grounds content keeps the cinematic, arcade, and unlock contracts', () => {
+        assert.equal(FESTIVAL_CINEMATIC_LINES.length, 6);
+        assert.ok(FESTIVAL_CINEMATIC_LINES.at(-1).text.includes('A community isn\'t made stronger'));
+        assert.deepEqual(FESTIVAL_ARCADE_DEFINITIONS.map((game) => game.id), [
+            'target_toss', 'cupcake_catch', 'memory_match', 'mobi_dash'
+        ]);
+        assert.equal(FESTIVAL_ARCADE_DEFINITIONS[0].unlockFlag, 'festival_access');
+        assert.equal(FESTIVAL_ARCADE_DEFINITIONS[1].unlockFlag, 'world.nina_expanded_complete');
+        assert.equal(FESTIVAL_ARCADE_DEFINITIONS[2].unlockFlag, 'world.theo_sprocket_complete');
+        assert.equal(FESTIVAL_ARCADE_DEFINITIONS[3].unlockFlag, 'world.milo_presence_complete');
     });
 
-    test('canonical community role labels preserve the existing mode identifiers', () => {
+    test('festival scores and medals persist without affecting connection state', () => {
+        const state = createInitialGameState();
+        const events = new GameEventBus();
+        const session = new (require('../.test-build/game/state/GameSession.js').GameSession)();
+        session.state = state;
+        session.recordFestivalScore('target_toss', 3, 'gold');
+        session.recordFestivalScore('target_toss', 1, 'bronze');
+        assert.equal(session.state.festivalBestScores.target_toss, 3);
+        assert.equal(session.state.festivalMedals.target_toss, 'gold');
+        assert.equal(session.state.connections.supports, false);
+    });
+
+test('canonical community role labels preserve the existing mode identifiers', () => {
     assert.deepEqual(COMMUNITY_ROLE_LABELS, {
         supports: 'Local Supporters',
         businesses: 'Local Businesses',
@@ -481,4 +512,15 @@ test('product challenge retry and cancellation do not complete the quest; succes
     events.emit({ type: 'minigame_completed', minigameId: 'minigame.townica_categories', result: 'success' });
     assert.equal(quests.status('quest.supports'), 'completed');
     assert.equal(state.connections.supports, true);
+});
+
+test('festival discoveries persist independently of arcade scores', () => {
+    const state = createInitialGameState();
+    state.festivalAccess = true;
+    state.festivalDiscoveries['character.nina'] = true;
+    WorldSave.storeState(state);
+    const loaded = WorldSave.loadState();
+    assert.equal(loaded.festivalAccess, true);
+    assert.equal(loaded.festivalDiscoveries['character.nina'], true);
+    assert.deepEqual(loaded.festivalBestScores, {});
 });

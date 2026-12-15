@@ -16,6 +16,7 @@
             "src/game/state/GameSession.ts",
         "src/game/content/GameContent.ts",
             "src/game/content/ProductExperienceContent.ts",
+            "src/game/content/FestivalContent.ts",
         "src/game/systems/GameEvents.ts",
         "src/game/systems/QuestEngine.ts",
         "src/game/systems/DialogueEngine.ts",
@@ -23,6 +24,7 @@
         "src/game/systems/MinigameFramework.ts",
         "src/game/systems/CommunityProgress.ts",
         "src/game/systems/AchievementSystem.ts",
-        "src/game/systems/WorldObjectState.ts"
+        "src/game/systems/WorldObjectState.ts",
+        "src/game/objects/InteractionRegistry.ts"
     ]
 }

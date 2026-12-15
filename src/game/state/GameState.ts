@@ -30,6 +30,11 @@ export interface GameState {
     discoveredLocations: string[];
     worldFlags: Record<string, boolean>;
     achievements: string[];
+    festivalAccess: boolean;
+    cinematicComplete: boolean;
+    festivalBestScores: Record<string, number>;
+    festivalMedals: Record<string, 'bronze' | 'silver' | 'gold'>;
+    festivalDiscoveries: Record<string, boolean>;
 }
 
 export function createInitialGameState (modeId: ModeId = 'mode.full'): GameState {
@@ -50,7 +55,12 @@ export function createInitialGameState (modeId: ModeId = 'mode.full'): GameState
         unlockedToolModes: [],
         discoveredLocations: ['location.town_square'],
         worldFlags: {},
-        achievements: []
+        achievements: [],
+        festivalAccess: false,
+        cinematicComplete: false,
+        festivalBestScores: {},
+        festivalMedals: {},
+        festivalDiscoveries: {}
     };
 }
 
@@ -94,6 +104,15 @@ export function migrateGameState (input: unknown, modeId: ModeId = 'mode.full'):
     }
     const strings = (value: unknown): string[] => Array.isArray(value)
         ? value.filter((item): item is string => typeof item === 'string') : [];
+    const numberRecord = (value: unknown): Record<string, number> => value && typeof value === 'object'
+        ? Object.fromEntries(Object.entries(value).filter(([, score]) => typeof score === 'number' && Number.isFinite(score))) as Record<string, number>
+        : {};
+    const medalRecord = (value: unknown): Record<string, 'bronze' | 'silver' | 'gold'> => value && typeof value === 'object'
+        ? Object.fromEntries(Object.entries(value).filter(([, medal]) => medal === 'bronze' || medal === 'silver' || medal === 'gold')) as Record<string, 'bronze' | 'silver' | 'gold'>
+        : {};
+    const booleanRecord = (value: unknown): Record<string, boolean> => value && typeof value === 'object'
+        ? Object.fromEntries(Object.entries(value).filter(([, enabled]) => typeof enabled === 'boolean')) as Record<string, boolean>
+        : {};
 
     const connectionsValue = raw.connections && typeof raw.connections === 'object'
         ? raw.connections as Record<string, unknown> : {};
@@ -135,6 +154,11 @@ export function migrateGameState (input: unknown, modeId: ModeId = 'mode.full'):
         discoveredLocations: strings(raw.discoveredLocations).length
             ? strings(raw.discoveredLocations) : initial.discoveredLocations,
         worldFlags,
-        achievements: strings(raw.achievements)
+        achievements: strings(raw.achievements),
+        festivalAccess: raw.festivalAccess === true || worldFlags.festival_unlocked === true,
+        cinematicComplete: raw.cinematicComplete === true,
+        festivalBestScores: numberRecord(raw.festivalBestScores),
+        festivalMedals: medalRecord(raw.festivalMedals),
+        festivalDiscoveries: booleanRecord(raw.festivalDiscoveries)
     };
 }

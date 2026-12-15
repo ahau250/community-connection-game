@@ -79,7 +79,7 @@ export class TownHall extends WorldScene {
     protected override registerInteractions (): void {
         super.registerInteractions();
         this.addInteraction({
-            x: 480, y: 570, label: 'Return to Town Square',
+            x: 480, y: 480, label: 'Return to Town Square',
             dialogue: 'Head back to Town Square?',
             action: () => this.scene.start('TownSquare', { spawn: 'center' })
         });

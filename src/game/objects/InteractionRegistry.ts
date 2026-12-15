@@ -46,3 +46,9 @@ export class InteractionRegistry {
         return closest;
     }
 }
+
+export function canLaunchCharacterMinigame (
+    hasQuest: boolean, questActive: boolean, ready: boolean, complete: boolean
+): boolean {
+    return ready && !complete && (!hasQuest || questActive);
+}

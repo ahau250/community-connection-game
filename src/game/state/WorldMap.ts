@@ -1,6 +1,6 @@
 import { COMMUNITY_ROLE_LABELS } from '../content/CommunityTerminology';
 
-export type SceneKey = 'TownSquare' | 'TownHall' | 'Riverside' | 'MainStreet' | 'FinancialDistrict' | 'CivicGardens' | 'BuildingInterior';
+export type SceneKey = 'TownSquare' | 'TownHall' | 'Riverside' | 'MainStreet' | 'FinancialDistrict' | 'CivicGardens' | 'BuildingInterior' | 'FestivalGrounds';
 
 export type Direction = 'left' | 'right' | 'top' | 'bottom';
 export type SpawnSide = Direction | 'center';
@@ -27,7 +27,7 @@ export interface RegionConfig {
 export const WORLD_WIDTH = 1600;
 export const WORLD_HEIGHT = 1120;
 export const WORLD_SCENES: SceneKey[] = [
-    'TownSquare', 'TownHall', 'Riverside', 'MainStreet', 'FinancialDistrict', 'CivicGardens', 'BuildingInterior'
+    'TownSquare', 'TownHall', 'Riverside', 'MainStreet', 'FinancialDistrict', 'CivicGardens', 'BuildingInterior', 'FestivalGrounds'
 ];
 
 export const SCENE_DISPLAY_NAMES: Record<SceneKey, string> = {
@@ -38,9 +38,10 @@ export const SCENE_DISPLAY_NAMES: Record<SceneKey, string> = {
     FinancialDistrict: 'Harbor Community Bank',
     CivicGardens: 'Civic Gardens',
     BuildingInterior: 'Building Interior'
+    ,FestivalGrounds: 'Festival Grounds'
 };
 
-export const REGIONS: Record<Exclude<SceneKey, 'TownSquare' | 'TownHall' | 'BuildingInterior'>, RegionConfig> = {
+export const REGIONS: Record<Exclude<SceneKey, 'TownSquare' | 'TownHall' | 'BuildingInterior' | 'FestivalGrounds'>, RegionConfig> = {
     Riverside: {
         key: 'Riverside', name: 'Riverside', subtitle: COMMUNITY_ROLE_LABELS.supports,
         ground: 0x4b8b79, accent: 0x35afc8,
