@@ -1,5 +1,6 @@
 import { GameObjects, Geom, Scene } from 'phaser';
 import type { GameState, ModeId } from '../state/GameState';
+import { ALL_QUESTS, FOCUSED_BONUS_QUESTS } from '../content/GameContent';
 import { COMMUNITY_ROLE_LABELS } from '../content/CommunityTerminology';
 
 const indicators = [
@@ -59,15 +60,14 @@ export class ProgressHud {
         const mode = state.modeId;
         const completed = indicators.filter((indicator) => state.connections[indicator.id]).length;
         if (mode === 'mode.full') this.countText.setText(`${completed}/4`);
-        else {
-            const selected = this.focusedIndex(mode);
-            this.countText.setText(selected >= 0 && state.connections[indicators[selected].id] ? '1/1' : '0/1');
-        }
+        else this.countText.setText(state.questStatus[FOCUSED_BONUS_QUESTS[mode]] === 'completed' ? '1/1' : '0/1');
 
         this.icons.forEach((container, index) => {
             const indicator = indicators[index];
             const selected = mode === 'mode.full' || this.focusedIndex(mode) === index;
-            const complete = state.connections[indicator.id];
+            const complete = mode === 'mode.full'
+                ? state.connections[indicator.id]
+                : selected && state.questStatus[FOCUSED_BONUS_QUESTS[mode]] === 'completed';
             container.setAlpha(selected ? 1 : 0.38);
             container.setScale(complete ? 1.12 : 1);
         });
@@ -119,16 +119,14 @@ export class ProgressHud {
         return route ? `OBJECTIVE  /  ${route}` : 'RETURN TO THE MAYOR  /  TOWN SQUARE';
     }
 
-    private focusedObjectiveForScene (mode: ModeId, state: GameState): string {
-        const index = this.focusedIndex(mode);
-        const targetScene = indicators[index]?.id === 'supports' ? 'Riverside'
-            : indicators[index]?.id === 'businesses' ? 'MainStreet'
-                : indicators[index]?.id === 'banks' ? 'FinancialDistrict'
-                    : 'CivicGardens';
-        if (state.connections[indicators[index].id]) return 'JOURNEY COMPLETE  /  Return to Town Square';
-        if (this.currentScene() === 'TownHall') return 'TOWN HALL  /  Review progress, then return to Town Square';
-        if (this.currentScene() === targetScene) return this.boroughAction(targetScene);
-        return `OBJECTIVE  /  ${this.focusedObjective(mode)}`;
+    private focusedObjectiveForScene (mode: Exclude<ModeId, 'mode.full'>, state: GameState): string {
+        const questId = FOCUSED_BONUS_QUESTS[mode];
+        if (state.questStatus[questId] === 'completed') return 'JOURNEY COMPLETE  /  Bonus story complete';
+        const quest = ALL_QUESTS.find((item) => item.id === questId);
+        const nextObjective = quest?.objectives.find((objective) => state.objectiveProgress[objective.id] !== true);
+        return nextObjective
+            ? `BONUS STORY  /  ${nextObjective.description}`
+            : 'BONUS STORY  /  Talk with the local guide';
     }
 
     private connectionForScene (scene: string): 'supports' | 'businesses' | 'banks' | 'partnerships' {
@@ -146,14 +144,6 @@ export class ProgressHud {
             CivicGardens: 'MEET SARAH AND GRACE  /  Discover a community story'
         };
         return actions[scene] ?? 'Continue your community connection';
-    }
-
-    private focusedObjective (mode: ModeId): string {
-        if (mode === 'mode.supports') return 'Walk west to Riverside';
-        if (mode === 'mode.businesses') return 'Walk east to Main Street';
-        if (mode === 'mode.banks') return 'Walk south to the Financial District';
-        if (mode === 'mode.partnerships') return 'Walk north to Civic Gardens';
-        return 'Community Connection';
     }
 
     private drawSymbol (graphics: GameObjects.Graphics, symbol: string, color: number): void {

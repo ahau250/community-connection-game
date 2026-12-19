@@ -1,8 +1,9 @@
 import { Scene, GameObjects, Input } from 'phaser';
 import { Mobi } from '../characters/Mobi';
+import { backgroundAssetForLocation } from '../content/BackgroundAssets';
 import { ALL_CHARACTERS, ALL_QUESTS } from '../content/GameContent';
 import { COMMUNITY_ROLE_LABELS } from '../content/CommunityTerminology';
-import { COMMUNITY_BOARD_COPY, PHASE3_WORLD_INTERACTIONS } from '../content/Phase3Content';
+import { BONUS_MINIGAME_BASE_IDS, COMMUNITY_BOARD_COPY, PHASE3_WORLD_INTERACTIONS } from '../content/Phase3Content';
 import { DialogueBox } from '../dialogue/DialogueBox';
 import { CommunityConnectionMinigamePanel } from '../minigames/CommunityConnectionMinigamePanel';
 import { canLaunchCharacterMinigame, InteractionRegistry, type InteractionTarget } from '../objects/InteractionRegistry';
@@ -76,11 +77,12 @@ export abstract class WorldScene extends Scene {
 
         const saved = gameSession.state.scene === this.config.key
             ? gameSession.state.player : null;
-        const start = data.x !== undefined && data.y !== undefined
+        const requestedStart = data.x !== undefined && data.y !== undefined
             ? { x: data.x, y: data.y }
             : saved
                 ? { x: saved.x, y: saved.y }
                 : spawnPosition(data.spawn ?? 'center', this.worldWidth, this.worldHeight);
+        const start = this.nearestWalkablePosition(requestedStart.x, requestedStart.y);
         this.mobi = new Mobi(this, start.x, start.y);
         this.characterLayer.add(this.mobi);
         this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
@@ -136,10 +138,12 @@ export abstract class WorldScene extends Scene {
         gameSession.visitLocation(this.currentLocationId);
         this.events.once('shutdown', this.onShutdown, this);
         this.savePosition();
+        if (gameSession.focusedBonusComplete()) this.showJourneyVictory(gameSession.state.modeId);
     }
 
     update (time: number, delta: number): void {
         if (Input.Keyboard.JustDown(this.keys.escape)) {
+            this.mobi.idle();
             if (this.cinematicPanel.isOpen) this.cinematicPanel.close();
             else if (this.minigamePanel.isOpen) this.minigamePanel.cancel();
             else if (this.utilityBelt.isOpen) this.utilityBelt.close();
@@ -149,26 +153,32 @@ export abstract class WorldScene extends Scene {
             return;
         }
         if (this.victoryPanel.isOpen) {
+            this.mobi.idle();
             return;
         }
         if (this.cinematicPanel.isOpen) {
+            this.mobi.idle();
             this.progressHud.update(true);
             return;
         }
         if (this.minigamePanel.isOpen) {
+            this.mobi.idle();
             return;
         }
         if (this.utilityBelt.isOpen) {
+            this.mobi.idle();
             this.progressHud.update(true);
             return;
         }
         if (this.dialogue.isOpen) {
+            this.mobi.idle();
             if (Input.Keyboard.JustDown(this.keys.upArrow)) this.dialogue.moveSelection(-1);
             else if (Input.Keyboard.JustDown(this.keys.downArrow)) this.dialogue.moveSelection(1);
             this.progressHud.update(true);
             return;
         }
         if (this.journal.isOpen) {
+            this.mobi.idle();
             this.progressHud.update(true);
             return;
         }
@@ -186,7 +196,15 @@ export abstract class WorldScene extends Scene {
             moveX /= length;
             moveY /= length;
             const step = Math.min(delta, 50) * 0.19;
+            const previousX = this.mobi.x;
+            const previousY = this.mobi.y;
             this.moveMobi(moveX * step, moveY * step);
+            const actualX = this.mobi.x - previousX;
+            const actualY = this.mobi.y - previousY;
+            if (actualX !== 0 || actualY !== 0) this.mobi.move(actualX, actualY);
+            else this.mobi.idle();
+        } else {
+            this.mobi.idle();
         }
 
         this.tryExit();
@@ -246,7 +264,26 @@ export abstract class WorldScene extends Scene {
         if (event.key.toLowerCase() === 'e') this.interact();
     }
 
+    protected drawnBackgroundIsActive (): boolean {
+        const background = backgroundAssetForLocation(this.config.key, this.currentLocationId);
+        return Boolean(background && this.textures.exists(background.id));
+    }
+
+    protected drawBackgroundImage (): boolean {
+        const background = backgroundAssetForLocation(this.config.key, this.currentLocationId);
+        if (!background || !this.textures.exists(background.id)) return false;
+        this.backgroundLayer.add(this.add.image(
+            this.worldWidth / 2, this.worldHeight / 2, background.id
+        ).setDisplaySize(this.worldWidth, this.worldHeight));
+        return true;
+    }
+
     protected drawEnvironment (): void {
+        if (this.drawBackgroundImage()) {
+            this.drawExitLabels();
+            this.addRegionHeading();
+            return;
+        }
         const tiles = this.add.graphics();
         const tileSize = 64;
         tiles.fillStyle(this.config.ground).fillRect(0, 0, this.worldWidth, this.worldHeight);
@@ -318,7 +355,21 @@ export abstract class WorldScene extends Scene {
                     this.showFeedback(definition.title ?? definition.label, text);
                 };
             } else if (definition.kind === 'start_minigame' && definition.minigameId) {
-                action = () => this.startMinigame(definition.minigameId!, undefined, definition.completionFlag);
+                action = () => {
+                    const bonusActive = Boolean(definition.bonusQuestId
+                        && gameSession.quests.status(definition.bonusQuestId) === 'active');
+                    if (bonusActive) {
+                        if (definition.bonusReadyFlag
+                            && gameSession.state.worldFlags[definition.bonusReadyFlag] !== true) {
+                            this.showFeedback('BONUS STORY', 'Talk with the local guide first to prepare this activity.');
+                            return;
+                        }
+                        this.startMinigame(definition.bonusMinigameId!, definition.bonusReturnConversationId,
+                            definition.bonusCompletionFlag);
+                        return;
+                    }
+                    this.startMinigame(definition.minigameId!, undefined, definition.completionFlag);
+                };
             } else if (definition.kind === 'open_tool_belt') {
                 action = () => this.openUtilityBelt();
             }
@@ -340,8 +391,11 @@ export abstract class WorldScene extends Scene {
             if (!isStateConditionMet(character.visibility, gameSession.state)) continue;
             const x = alternatePosition?.x ?? character.x;
             const y = alternatePosition?.y ?? character.y;
-            if (character.assetStatus === 'approved' && character.assetRef && this.textures.exists(character.id)) {
-                this.characterLayer.add(this.add.image(x, y, character.id).setOrigin(0.5, 1));
+            if ((character.assetStatus === 'approved' || character.assetStatus === 'provisional')
+                && character.assetRef && this.textures.exists(character.id)) {
+                this.characterLayer.add(this.add.image(x, y, character.id)
+                    .setOrigin(0.5, 1)
+                    .setDisplaySize(character.displayWidth ?? 64, character.displayHeight ?? 96));
             } else {
                 const placeholder = this.add.graphics();
                 placeholder.fillStyle(0x263b37).fillRect(x - 20, y + 1, 40, 7);
@@ -365,7 +419,11 @@ export abstract class WorldScene extends Scene {
                     conversationId: character.conversationId,
                     minigameId: character.minigameId,
                     minigameReadyFlag: character.minigameReadyFlag,
-                    minigameCompleteFlag: character.minigameCompleteFlag
+                    minigameCompleteFlag: character.minigameCompleteFlag,
+                    bonusQuestId: character.bonusQuestId,
+                    bonusMinigameId: character.bonusMinigameId,
+                    bonusMinigameReadyFlag: character.bonusMinigameReadyFlag,
+                    bonusMinigameCompleteFlag: character.bonusMinigameCompleteFlag
                 });
             }
         }
@@ -451,6 +509,28 @@ export abstract class WorldScene extends Scene {
         );
     }
 
+    private nearestWalkablePosition (x: number, y: number): { x: number; y: number } {
+        if (!this.isBlocked(x, y)) return { x, y };
+        const radius = 17;
+        const padding = 2;
+        const candidates = this.obstacles.flatMap((item) => [
+            { x: item.x - radius - padding, y },
+            { x: item.x + item.width + radius + padding, y },
+            { x, y: item.y - radius - padding },
+            { x, y: item.y + item.height + radius + padding },
+            { x: item.x - radius - padding, y: item.y - radius - padding },
+            { x: item.x + item.width + radius + padding, y: item.y - radius - padding },
+            { x: item.x - radius - padding, y: item.y + item.height + radius + padding },
+            { x: item.x + item.width + radius + padding, y: item.y + item.height + radius + padding }
+        ]).filter((candidate) =>
+            candidate.x >= radius && candidate.x <= this.worldWidth - radius
+            && candidate.y >= radius && candidate.y <= this.worldHeight - radius
+            && !this.isBlocked(candidate.x, candidate.y));
+        candidates.sort((left, right) =>
+            Math.hypot(left.x - x, left.y - y) - Math.hypot(right.x - x, right.y - y));
+        return candidates[0] ?? spawnPosition('center', this.worldWidth, this.worldHeight);
+    }
+
     private interact (): void {
         const target = this.interactions.nearest(this.mobi.x, this.mobi.y, 76);
         if (!target) return;
@@ -473,20 +553,29 @@ export abstract class WorldScene extends Scene {
                 locationId: this.currentLocationId
             });
         }
-        const characterQuest = target.id
-            ? ALL_QUESTS.find((quest) => quest.characterIds.includes(target.id!)) : undefined;
+        const associatedQuests = target.id
+            ? ALL_QUESTS.filter((quest) => quest.characterIds.includes(target.id!)) : [];
+        const baseQuests = associatedQuests.filter((quest) => quest.id !== target.bonusQuestId);
+        const bonusQuestActive = Boolean(target.bonusQuestId
+            && gameSession.quests.status(target.bonusQuestId) === 'active');
+        const characterQuest = bonusQuestActive
+            ? associatedQuests.find((quest) => quest.id === target.bonusQuestId)
+            : baseQuests.find((quest) => gameSession.quests.status(quest.id) === 'active')
+                ?? baseQuests[0];
         const questActive = characterQuest
             ? gameSession.quests.status(characterQuest.id) === 'active' : false;
         const questComplete = characterQuest
             ? gameSession.quests.status(characterQuest.id) === 'completed' : false;
-        const minigameReady = target.minigameId
-            && (!target.minigameReadyFlag || gameSession.state.worldFlags[target.minigameReadyFlag] === true);
-        const minigameComplete = target.minigameCompleteFlag
-            && gameSession.state.worldFlags[target.minigameCompleteFlag] === true;
+        const minigameId = bonusQuestActive ? target.bonusMinigameId : target.minigameId;
+        const readyFlag = bonusQuestActive ? target.bonusMinigameReadyFlag : target.minigameReadyFlag;
+        const completeFlag = bonusQuestActive ? target.bonusMinigameCompleteFlag : target.minigameCompleteFlag;
+        const minigameReady = minigameId
+            && (!readyFlag || gameSession.state.worldFlags[readyFlag] === true);
+        const minigameComplete = completeFlag && gameSession.state.worldFlags[completeFlag] === true;
         if (target.action) target.action();
-        else if (canLaunchCharacterMinigame(Boolean(characterQuest), questActive,
+        else if (canLaunchCharacterMinigame(bonusQuestActive || baseQuests.length > 0, questActive,
             Boolean(minigameReady), Boolean(minigameComplete)) && !questComplete) {
-            this.startMinigame(target.minigameId!, target.conversationId, target.minigameCompleteFlag);
+            this.startMinigame(minigameId!, target.conversationId, completeFlag);
         }
         else if (target.conversationId) this.startConversation(target.conversationId);
         else this.dialogue.show(target.label, target.dialogue ?? 'There is nothing more to see here.', [], () => {}, () => gameSession.persist());
@@ -519,6 +608,7 @@ export abstract class WorldScene extends Scene {
     }
 
     private startMinigame (minigameId: string, returnConversationId?: string, completionFlag?: string): void {
+        const baseMinigameId = BONUS_MINIGAME_BASE_IDS[minigameId] ?? minigameId;
         const requiredTool: Record<string, string> = {
             'minigame.townica_categories': 'tool.townica',
             'minigame.market_evidence': 'tool.data_diamonds',
@@ -529,7 +619,7 @@ export abstract class WorldScene extends Scene {
             'minigame.sprocket_components': 'tool.sprocket',
             'minigame.viziwebs_context': 'tool.viziwebs'
         };
-        const toolId = requiredTool[minigameId];
+        const toolId = requiredTool[baseMinigameId];
         if (toolId && gameSession.state.selectedToolId !== toolId) {
             this.showFeedback('CHOOSE MOBI\'S TOOL', 'Try the appropriate MOBI tool from the utility belt. Nothing is lost; you can choose again with I.');
             return;
@@ -584,10 +674,10 @@ export abstract class WorldScene extends Scene {
             'mode.partnerships': `${COMMUNITY_ROLE_LABELS.partnerships} Champion`
         };
         const accomplishments: Record<string, string> = {
-            'mode.supports': `${COMMUNITY_ROLE_LABELS.supports} helped Eleanor discover a local bakery with Townica.`,
-            'mode.businesses': `${COMMUNITY_ROLE_LABELS.businesses} reviewed fictional market findings and chose a cautious next step.`,
-            'mode.banks': `${COMMUNITY_ROLE_LABELS.banks} identified a fictional lead for conversation, not a guaranteed customer.`,
-            'mode.partnerships': `${COMMUNITY_ROLE_LABELS.partnerships} shared Giving Stories about local initiatives.`
+            'mode.supports': `${COMMUNITY_ROLE_LABELS.supports} helped a Riverside visitor discover a local place and browse a community story.`,
+            'mode.businesses': `${COMMUNITY_ROLE_LABELS.businesses} connected a food-truck location preview with careful florist market questions.`,
+            'mode.banks': `${COMMUNITY_ROLE_LABELS.banks} reviewed fictional context and identified a relationship conversation, not credit approval.`,
+            'mode.partnerships': `${COMMUNITY_ROLE_LABELS.partnerships} completed a local student project with Sprocket, Data Diamonds, and Giving Stories.`
         };
         this.victoryPanel.showJourney(titles[modeId] ?? 'COMMUNITY CHAMPION', accomplishments[modeId] ?? 'You completed your community journey.', {
             explore: () => {},

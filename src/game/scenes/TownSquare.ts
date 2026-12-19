@@ -20,7 +20,8 @@ export class TownSquare extends WorldScene {
 
     create (data: { spawn?: 'left' | 'right' | 'top' | 'bottom' | 'center'; x?: number; y?: number } = {}): void {
         super.create(data);
-        if (!gameSession.state.worldFlags['world.mayor_intro_seen']
+        if (gameSession.state.modeId === 'mode.full'
+            && !gameSession.state.worldFlags['world.mayor_intro_seen']
             && !gameSession.state.victoryShown
             && gameSession.state.scene === 'TownSquare') {
             this.startConversation('conversation.mayor');
@@ -28,6 +29,22 @@ export class TownSquare extends WorldScene {
     }
 
     protected override drawObjects (): void {
+        if (this.drawnBackgroundIsActive()) {
+            this.addObstacle({ x: 145, y: 65, width: 370, height: 265 });
+            this.addObstacle({ x: 1100, y: 55, width: 280, height: 165 });
+            this.addObstacle({ x: 700, y: 420, width: 220, height: 180 });
+            this.addObstacle({ x: 1025, y: 100, width: 80, height: 95 });
+            this.addObstacle({ x: 1185, y: 670, width: 320, height: 250 });
+            this.addObstacle({ x: 0, y: 640, width: 225, height: 480 });
+            if (gameSession.state.worldFlags['world.festival_ready']) this.showFestivalDecorations();
+            const removeListener = gameSession.events.on((event) => {
+                if (event.type === 'world_flag_changed'
+                    && (event.flagId === 'world.festival_ready' || event.flagId === 'festival_unlocked')
+                    && event.value) this.showFestivalDecorations();
+            });
+            this.events.once('shutdown', removeListener, this);
+            return;
+        }
         super.drawObjects();
         const art = this.add.graphics();
         art.fillStyle(0x71604c).fillRect(650, 155, 300, 195);
@@ -64,7 +81,7 @@ export class TownSquare extends WorldScene {
     protected override registerInteractions (): void {
         super.registerInteractions();
         this.addInteraction({
-            id: 'object.town_square.town_hall_entrance', x: 800, y: 355, label: 'Town Hall',
+            id: 'object.town_square.town_hall_entrance', x: 330, y: 365, label: 'Town Hall',
             dialogue: 'Your home and progress hub. Step inside?',
             action: () => this.scene.start('TownHall', { spawn: 'bottom' })
         });
@@ -73,7 +90,7 @@ export class TownSquare extends WorldScene {
             dialogue: 'Check the Community Journal for current connections. When all four are complete, return here to explore the festival.'
         });
         this.addInteraction({
-            id: 'object.town_square.fountain', x: 800, y: 598, label: 'Town fountain',
+            id: 'object.town_square.fountain', x: 800, y: 600, label: 'Town fountain',
             dialogue: 'A quiet spot at the center of town. The paths lead to every neighborhood.'
         });
         this.addInteraction({
@@ -112,5 +129,8 @@ export class TownSquare extends WorldScene {
             backgroundColor: '#263b37', padding: { x: 8, y: 4 }
         }).setOrigin(0.5));
         this.objectLayer.add(decorations);
+        this.addObstacle({ x: 560, y: 500, width: 140, height: 80 });
+        this.addObstacle({ x: 890, y: 500, width: 140, height: 80 });
+        this.addObstacle({ x: 1170, y: 500, width: 140, height: 80 });
     }
 }

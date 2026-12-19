@@ -1,4 +1,4 @@
-import { ALL_CHARACTERS, ALL_CONVERSATIONS, ALL_LOCATIONS, ALL_QUESTS } from '../content/GameContent';
+import { ALL_CHARACTERS, ALL_CONVERSATIONS, ALL_LOCATIONS, ALL_QUESTS, FOCUSED_BONUS_QUESTS } from '../content/GameContent';
 import { AchievementSystem } from '../systems/AchievementSystem';
 import { festivalReady as checkFestivalReady } from '../systems/CommunityProgress';
 import { DialogueEngine } from '../systems/DialogueEngine';
@@ -54,17 +54,21 @@ export class GameSession {
     setMode (modeId: ModeId): GameState {
         const loaded = WorldSave.loadState(modeId);
         Object.assign(this.state, loaded);
-        this.quests.refreshAvailability();
+        this.prepareModeProgress(modeId);
+        this.persist();
         return this.state;
     }
 
     resetMode (modeId: ModeId): void {
         this.minigames.cancel();
         Object.assign(this.state, createInitialGameState(modeId));
-        this.state.scene = 'TownSquare';
-        this.state.player = { x: 560, y: 560 };
-        this.quests.refreshAvailability();
+        this.prepareModeProgress(modeId);
         this.persist();
+    }
+
+    focusedBonusComplete (): boolean {
+        if (this.state.modeId === 'mode.full') return false;
+        return this.quests.status(FOCUSED_BONUS_QUESTS[this.state.modeId]) === 'completed';
     }
 
     persist (): void {
@@ -121,6 +125,27 @@ export class GameSession {
         if (scene === 'BuildingInterior' && this.state.activeInteriorId) return this.state.activeInteriorId;
         return ALL_LOCATIONS.find((location) => location.sceneId === scene)?.id
             ?? `location.${scene.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase()}`;
+    }
+
+    private prepareModeProgress (modeId: ModeId): void {
+        this.quests.refreshAvailability();
+        if (modeId === 'mode.full') return;
+        this.quests.start(FOCUSED_BONUS_QUESTS[modeId]);
+        const routes: Record<Exclude<ModeId, 'mode.full'>, { scene: SceneKey; x: number; y: number; interiors?: string[] }> = {
+            'mode.supports': { scene: 'Riverside', x: 560, y: 560 },
+            'mode.businesses': { scene: 'MainStreet', x: 1060, y: 650, interiors: ['interior.willow_cupcakery', 'interior.petal_pine'] },
+            'mode.banks': { scene: 'FinancialDistrict', x: 640, y: 480 },
+            'mode.partnerships': { scene: 'CivicGardens', x: 800, y: 470, interiors: ['interior.chamber_house', 'interior.community_college', 'interior.giving_house'] }
+        };
+        const route = routes[modeId];
+        const inMatchingInterior = this.state.scene === 'BuildingInterior'
+            && Boolean(this.state.activeInteriorId && route.interiors?.includes(this.state.activeInteriorId));
+        if (this.state.scene !== route.scene && !inMatchingInterior) {
+            this.state.scene = route.scene;
+            this.state.player = { x: route.x, y: route.y };
+            this.state.activeInteriorId = null;
+            this.state.interiorReturn = null;
+        }
     }
 }
 

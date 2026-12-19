@@ -1,0 +1,93 @@
+[
+  {
+    "id": "background.town_square",
+    "path": "assets/backgrounds/background.town_square.png",
+    "width": 1600,
+    "height": 1120,
+    "status": "concept_requires_collision_and_layer_review"
+  },
+  {
+    "id": "background.riverside",
+    "path": "assets/backgrounds/background.riverside.png",
+    "width": 1600,
+    "height": 1120,
+    "status": "concept_requires_collision_and_layer_review"
+  },
+  {
+    "id": "background.main_street",
+    "path": "assets/backgrounds/background.main_street.png",
+    "width": 1600,
+    "height": 1120,
+    "status": "concept_requires_collision_and_layer_review"
+  },
+  {
+    "id": "background.civic_gardens",
+    "path": "assets/backgrounds/background.civic_gardens.png",
+    "width": 1600,
+    "height": 1120,
+    "status": "concept_requires_collision_and_layer_review"
+  },
+  {
+    "id": "background.festival_grounds",
+    "path": "assets/backgrounds/background.festival_grounds.png",
+    "width": 1600,
+    "height": 1120,
+    "status": "concept_requires_collision_and_layer_review"
+  },
+  {
+    "id": "background.town_hall",
+    "path": "assets/backgrounds/background.town_hall.png",
+    "width": 960,
+    "height": 640,
+    "status": "concept_requires_collision_and_layer_review"
+  },
+  {
+    "id": "background.harbor_community_bank",
+    "path": "assets/backgrounds/background.harbor_community_bank.png",
+    "width": 960,
+    "height": 640,
+    "status": "concept_requires_collision_and_layer_review"
+  },
+  {
+    "id": "background.willow_cupcakery",
+    "path": "assets/backgrounds/background.willow_cupcakery.png",
+    "width": 960,
+    "height": 640,
+    "status": "concept_requires_collision_and_layer_review"
+  },
+  {
+    "id": "background.petal_pine",
+    "path": "assets/backgrounds/background.petal_pine.png",
+    "width": 960,
+    "height": 640,
+    "status": "concept_requires_collision_and_layer_review"
+  },
+  {
+    "id": "background.chamber_house",
+    "path": "assets/backgrounds/background.chamber_house.png",
+    "width": 960,
+    "height": 640,
+    "status": "concept_requires_collision_and_layer_review"
+  },
+  {
+    "id": "background.community_college",
+    "path": "assets/backgrounds/background.community_college.png",
+    "width": 960,
+    "height": 640,
+    "status": "concept_requires_collision_and_layer_review"
+  },
+  {
+    "id": "background.giving_house",
+    "path": "assets/backgrounds/background.giving_house.png",
+    "width": 960,
+    "height": 640,
+    "status": "concept_requires_collision_and_layer_review"
+  },
+  {
+    "id": "background.main_menu",
+    "path": "assets/backgrounds/background.main_menu.png",
+    "width": 960,
+    "height": 640,
+    "status": "concept_requires_collision_and_layer_review"
+  }
+]

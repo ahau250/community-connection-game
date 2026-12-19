@@ -5,6 +5,12 @@ export class FinancialDistrict extends WorldScene {
     constructor () { super(REGIONS.FinancialDistrict); }
 
     protected override drawEnvironment (): void {
+        if (this.drawBackgroundImage()) {
+            this.add.text(this.worldWidth / 2, 70, this.config.name.toUpperCase(), {
+                fontFamily: 'Trebuchet MS, sans-serif', fontSize: '18px', color: '#fff4d5', fontStyle: 'bold'
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(50);
+            return;
+        }
         const room = this.add.graphics();
         room.fillStyle(0x443d50).fillRect(0, 0, this.worldWidth, this.worldHeight);
         room.fillStyle(0x766b7d).fillRect(28, 28, this.worldWidth - 56, this.worldHeight - 56);
@@ -18,6 +24,14 @@ export class FinancialDistrict extends WorldScene {
     }
 
     protected override drawObjects (): void {
+        if (this.textures.exists('background.harbor_community_bank')) {
+            this.addObstacle({ x: 35, y: 190, width: 255, height: 160 });
+            this.addObstacle({ x: 340, y: 170, width: 285, height: 130 });
+            this.addObstacle({ x: 685, y: 185, width: 240, height: 155 });
+            this.addObstacle({ x: 35, y: 350, width: 120, height: 75 });
+            this.addObstacle({ x: 805, y: 350, width: 120, height: 75 });
+            return;
+        }
         const furniture = this.add.graphics();
         furniture.fillStyle(0x594b3d).fillRect(80, 320, 220, 54);
         furniture.fillStyle(0x8c7458).fillRect(100, 374, 18, 68).fillRect(260, 374, 18, 68);

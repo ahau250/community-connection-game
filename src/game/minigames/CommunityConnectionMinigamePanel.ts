@@ -1,5 +1,6 @@
 import { GameObjects, Scene } from 'phaser';
 import type { MinigameFramework, MinigameResult } from '../systems/MinigameFramework';
+import { BONUS_MINIGAME_BASE_IDS } from '../content/Phase3Content';
 import { COMMUNITY_ROLE_LABELS } from '../content/CommunityTerminology';
 import {
     DEFAULT_PROSPECT_FILTERS, filterProspectBusinesses, filterTownicaBusinesses,
@@ -75,11 +76,12 @@ export class CommunityConnectionMinigamePanel {
         this.push(this.scene.add.rectangle(480, 320, 830, 540, 0x142522, 0.9).setScrollFactor(0).setDepth(120));
         this.push(this.scene.add.rectangle(480, 320, 700, 450, 0x1d302d, 0.99).setStrokeStyle(4, 0xe8c878).setScrollFactor(0).setDepth(121));
 
-        if (this.minigameId === 'minigame.townica_categories') this.renderTownica();
-        else if (this.minigameId === 'minigame.market_evidence') this.renderMarket();
-        else if (this.minigameId === 'minigame.prospect_match') this.renderProspect();
-        else if (this.minigameId === 'minigame.festival_match') this.renderFestival();
-        else if (ADDITIONAL_PRODUCT_EXPERIENCES[this.minigameId]) this.renderAdditionalProductExperience();
+        const baseMinigameId = BONUS_MINIGAME_BASE_IDS[this.minigameId] ?? this.minigameId;
+        if (baseMinigameId === 'minigame.townica_categories') this.renderTownica();
+        else if (baseMinigameId === 'minigame.market_evidence') this.renderMarket();
+        else if (baseMinigameId === 'minigame.prospect_match') this.renderProspect();
+        else if (baseMinigameId === 'minigame.festival_match') this.renderFestival();
+        else if (ADDITIONAL_PRODUCT_EXPERIENCES[baseMinigameId]) this.renderAdditionalProductExperience(baseMinigameId);
         else this.finish({ status: 'cancelled' });
 
         this.push(this.scene.add.text(480, 526, 'ESC cancels  /  Choose again any time', {
@@ -149,7 +151,8 @@ export class CommunityConnectionMinigamePanel {
         this.pushText(`${business.neighborhood}  /  Bakery`, 250, 269, 14, '#c6e8d1');
         this.pushWrappedText(business.description, 250, 299, 500, 14, '#fff4d5');
         this.renderChoices([
-            { id: 'show_eleanor', label: 'Show Eleanor' },
+            { id: 'show_eleanor', label: this.minigameId === 'minigame.bonus.supports.visitor_discovery'
+                ? 'Share this local discovery with Oliver' : 'Show Eleanor' },
             { id: 'back_to_results', label: 'Back to results' }
         ], (id) => {
             if (id === 'show_eleanor' && business.id === 'business.willow') {
@@ -164,7 +167,8 @@ export class CommunityConnectionMinigamePanel {
     }
 
     private renderMarket (): void {
-        this.pushTitle('DATA DIAMONDS  /  MARKET MAKE-UP');
+        this.pushTitle(this.minigameId === 'minigame.bonus.partnerships.data_diamonds'
+            ? 'DATA DIAMONDS  /  STUDENT PROJECT CONTEXT' : 'DATA DIAMONDS  /  MARKET MAKE-UP');
         this.pushTag('FICTIONAL DEMONSTRATION DATA', 774, 119, '#f0d98f');
         if (!this.marketOpen) {
             this.pushPrompt('Choose the market geography to open the report.');
@@ -214,7 +218,8 @@ export class CommunityConnectionMinigamePanel {
     }
 
     private renderProspect (): void {
-        this.pushTitle('COMMERCIAL PROSPECTING REPORT');
+        this.pushTitle(this.minigameId === 'minigame.bonus.banks.relationship_prospect'
+            ? 'COMMERCIAL PROSPECTING  /  RELATIONSHIP LEAD' : 'COMMERCIAL PROSPECTING REPORT');
         this.pushTag('FICTIONAL DEMONSTRATION RECORDS', 774, 119, '#f0d98f');
         if (!this.prospectGeographySelected) {
             this.pushPrompt('Select a report geography to view fictional business records.');
@@ -259,7 +264,10 @@ export class CommunityConnectionMinigamePanel {
             this.pushWrappedText(`INITIATIVE  /  ${selected.initiative}`, 526, 288, 248, 12, '#f0d98f');
             this.pushWrappedText(`CONTRIBUTION  /  ${selected.contribution}`, 526, 326, 248, 12, '#fff4d5');
             this.pushWrappedText(selected.summary, 526, 375, 248, 12, '#d4dfcb');
-            this.renderChoices([{ id: 'present', label: 'Present this story to Grace and Sarah' }], (id) => {
+            this.renderChoices([{ id: 'present', label: this.minigameId === 'minigame.bonus.supports.story'
+                ? 'Share this story with Rosa'
+                : this.minigameId === 'minigame.bonus.partnerships.giving_story'
+                    ? 'Connect this story to Kai’s project' : 'Present this story to Grace and Sarah' }], (id) => {
                 if (id === 'present' && findGardenStory(selected.id)) {
                     this.finish({ status: 'success', score: 1 });
                 } else {
@@ -274,8 +282,8 @@ export class CommunityConnectionMinigamePanel {
         }
     }
 
-    private renderAdditionalProductExperience (): void {
-        const activity = ADDITIONAL_PRODUCT_EXPERIENCES[this.minigameId];
+    private renderAdditionalProductExperience (baseMinigameId = this.minigameId): void {
+        const activity = ADDITIONAL_PRODUCT_EXPERIENCES[baseMinigameId];
         if (!activity) return;
         this.pushTitle(activity.title);
         this.pushTag('FICTIONAL / PLACEHOLDER CONTENT', 774, 119, '#f0d98f');

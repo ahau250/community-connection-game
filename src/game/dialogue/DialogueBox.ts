@@ -10,6 +10,7 @@ export class DialogueBox {
     private open = false;
     private selectedIndex = 0;
     private options: DialogueOption[] = [];
+    private choiceButtons: GameObjects.Rectangle[] = [];
     private onChoose: ((choiceId: string) => void) | null = null;
     private onClose: (() => void) | null = null;
 
@@ -26,6 +27,7 @@ export class DialogueBox {
         this.destroyObjects();
         this.options = options;
         this.selectedIndex = 0;
+        this.choiceButtons = [];
         this.onChoose = onChoose ?? null;
         this.onClose = onClose ?? null;
         this.open = true;
@@ -77,6 +79,7 @@ export class DialogueBox {
             button.on('pointerover', () => button.setFillStyle(0x466354));
             button.on('pointerout', () => button.setFillStyle(0x314942));
             button.on('pointerdown', () => this.choose(index));
+            this.choiceButtons.push(button);
             this.add(button);
             this.add(label);
         });
@@ -94,6 +97,7 @@ export class DialogueBox {
         this.onClose = null;
         this.onChoose = null;
         this.options = [];
+        this.choiceButtons = [];
         onClose?.();
     }
 
@@ -106,9 +110,8 @@ export class DialogueBox {
     moveSelection (direction: -1 | 1): void {
         if (!this.options.length) return;
         this.selectedIndex = (this.selectedIndex + direction + this.options.length) % this.options.length;
-        this.options.forEach((_option, index) => {
-            const button = this.objects[index * 2 + 4] as GameObjects.Rectangle | undefined;
-            if (button) button.setFillStyle(index === this.selectedIndex ? 0x466354 : 0x314942);
+        this.choiceButtons.forEach((button, index) => {
+            button.setFillStyle(index === this.selectedIndex ? 0x466354 : 0x314942);
         });
     }
 

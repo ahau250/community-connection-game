@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { createInitialGameState, migrateGameState } = require('../.test-build/game/state/GameState.js');
 const {
     ALL_CHARACTERS, ALL_CONVERSATIONS, ALL_LOCATIONS, ALL_QUESTS, ALL_TOOLS, CONTENT_PACKAGES,
-    PHASE2_CONVERSATIONS, PHASE2_MINIGAMES, TEST_CHARACTER, TEST_CONVERSATION,
+    FOCUSED_BONUS_QUESTS, PHASE2_CONVERSATIONS, PHASE2_MINIGAMES, TEST_CHARACTER, TEST_CONVERSATION,
     TEST_MINIGAME, TEST_QUEST, validateContent, validateContentPackages
 } = require('../.test-build/game/content/GameContent.js');
 const { WorldSave } = require('../.test-build/game/state/WorldSave.js');
@@ -19,7 +19,7 @@ const { isWorldObjectVisible } = require('../.test-build/game/systems/WorldObjec
 const { canLaunchCharacterMinigame } = require('../.test-build/game/objects/InteractionRegistry.js');
 const { COMMUNITY_ROLE_LABELS } = require('../.test-build/game/content/CommunityTerminology.js');
 const {
-    BUILDING_INTERIORS, PHASE3_CHARACTERS, PHASE3_CONTENT_PACKAGE,
+    BUILDING_INTERIORS, PHASE3_BONUS_QUESTS, PHASE3_CHARACTERS, PHASE3_CONTENT_PACKAGE,
     PHASE3_CONVERSATIONS, PHASE3_WORLD_INTERACTIONS, SPROCKET_COMPONENTS
 } = require('../.test-build/game/content/Phase3Content.js');
 const {
@@ -30,6 +30,7 @@ const {
 } = require('../.test-build/game/content/ProductExperienceContent.js');
 const { REGIONS, spawnPosition, WORLD_SCENES } = require('../.test-build/game/state/WorldMap.js');
 const { FESTIVAL_ARCADE_DEFINITIONS, FESTIVAL_CINEMATIC_LINES } = require('../.test-build/game/content/FestivalContent.js');
+const { ACTIVE_BACKGROUND_ASSETS } = require('../.test-build/game/content/BackgroundAssets.js');
 
 function makeStorage () {
     const values = new Map();
@@ -259,20 +260,25 @@ test('four successful borough connections unlock the full festival only once', (
     assert.equal(state.connections.supports, true);
 });
 
-test('a focused journey completes only its selected borough and does not unlock the festival', () => {
+test('a focused journey completes its bonus only and does not unlock a main connection or festival', () => {
     const state = createInitialGameState('mode.supports');
     const events = new GameEventBus();
-    const content = require('../.test-build/game/content/GameContent.js');
-    const quests = new QuestEngine(content.PHASE2_QUESTS, state, events);
-    assert.equal(quests.start('quest.businesses'), false);
-    assert.equal(quests.status('quest.businesses'), 'locked');
-    assert.equal(quests.start('quest.supports'), true);
-    events.emit({ type: 'minigame_completed', minigameId: 'minigame.townica_categories', result: 'success' });
+    const quests = new QuestEngine(ALL_QUESTS, state, events);
+    const bonusQuest = PHASE3_BONUS_QUESTS.find((quest) => quest.id === FOCUSED_BONUS_QUESTS['mode.supports']);
+    let completedMode = null;
+    events.on((event) => { if (event.type === 'journey_complete') completedMode = event.modeId; });
+    assert.equal(quests.start('quest.supports'), false);
+    assert.equal(quests.start(bonusQuest.id), true);
+    events.emit({ type: 'minigame_completed', minigameId: bonusQuest.objectives[1].targetId, result: 'cancelled' });
+    assert.equal(quests.status(bonusQuest.id), 'active');
+    events.emit({ type: 'dialogue_choice_selected', choiceId: bonusQuest.objectives[0].targetId });
+    events.emit({ type: 'minigame_completed', minigameId: bonusQuest.objectives[1].targetId, result: 'success' });
+    events.emit({ type: 'minigame_completed', minigameId: bonusQuest.objectives[2].targetId, result: 'success' });
 
-    assert.equal(state.connections.supports, true);
-    assert.equal(state.connections.businesses, false);
-    assert.equal(state.connections.banks, false);
-    assert.equal(state.connections.partnerships, false);
+    assert.equal(quests.status(bonusQuest.id), 'completed');
+    assert.equal(completedMode, 'mode.supports');
+    assert.deepEqual(state.connections, { supports: false, businesses: false, banks: false, partnerships: false });
+    assert.equal(state.worldFlags['world.bonus.supports.complete'], true);
     assert.equal(state.worldFlags['world.festival_ready'], undefined);
 });
 
@@ -303,7 +309,8 @@ test('Phase 3 world content registers the requested cast, interiors, and physica
             'character.amara', 'character.ella', 'character.frank', 'character.theo', 'character.kai'
         ];
         assert.ok(requiredCharacters.every((id) => PHASE3_CHARACTERS.some((character) => character.id === id)));
-        assert.equal(PHASE3_CONTENT_PACKAGE.quests.length, 0);
+        assert.equal(PHASE3_CONTENT_PACKAGE.quests.length, 4);
+        assert.deepEqual(PHASE3_CONTENT_PACKAGE.quests.map((quest) => quest.id), Object.values(FOCUSED_BONUS_QUESTS));
         assert.ok(WORLD_SCENES.includes('BuildingInterior'));
         assert.equal(REGIONS.FinancialDistrict.name, 'Harbor Community Bank');
         assert.equal(REGIONS.FinancialDistrict.width, 960);
@@ -351,29 +358,147 @@ test('Phase 3 world content registers the requested cast, interiors, and physica
         assert.equal(ADDITIONAL_PRODUCT_EXPERIENCES['minigame.viziwebs_context'].notice.includes('not a website builder'), true);
     });
 
-test('all focused journeys complete only their selected role', () => {
-    const content = require('../.test-build/game/content/GameContent.js');
-    const journeys = [
-        ['mode.supports', 'quest.supports', 'supports'],
-        ['mode.businesses', 'quest.businesses', 'businesses'],
-        ['mode.banks', 'quest.banks', 'banks'],
-        ['mode.partnerships', 'quest.partnerships', 'partnerships']
-    ];
-    for (const [modeId, questId, connection] of journeys) {
+test('all focused journeys complete only their shared bonus quest', () => {
+    for (const [modeId, questId] of Object.entries(FOCUSED_BONUS_QUESTS)) {
         const state = createInitialGameState(modeId);
         const events = new GameEventBus();
-        const quests = new QuestEngine(content.PHASE2_QUESTS, state, events);
-        let completedMode = null;
-        events.on((event) => { if (event.type === 'journey_complete') completedMode = event.modeId; });
-        assert.equal(quests.start(questId), true);
-        const quest = content.PHASE2_QUESTS.find((item) => item.id === questId);
-        events.emit({ type: 'minigame_completed', minigameId: quest.objectives[0].targetId, result: 'success' });
-        assert.equal(state.connections[connection], true);
-        assert.equal(Object.entries(state.connections).filter(([, value]) => value).length, 1);
-        assert.equal(completedMode, modeId);
+        const quests = new QuestEngine(ALL_QUESTS, state, events);
+        const quest = ALL_QUESTS.find((item) => item.id === questId);
+        let completionEvents = 0;
+        events.on((event) => { if (event.type === 'journey_complete') completionEvents += 1; });
+        assert.equal(quests.start(quest.id), true);
+        for (const objective of quest.objectives) {
+            if (objective.type === 'dialogue_choice') {
+                events.emit({ type: 'dialogue_choice_selected', choiceId: objective.targetId });
+            } else if (objective.type === 'complete_minigame') {
+                events.emit({ type: 'minigame_completed', minigameId: objective.targetId, result: 'success' });
+            }
+        }
+        assert.equal(quests.status(quest.id), 'completed');
+        assert.equal(Object.values(state.connections).some(Boolean), false);
+        assert.equal(state.worldFlags[quest.rewardIds[0]], true);
+        assert.equal(completionEvents, 1);
+        events.emit({ type: 'minigame_completed', minigameId: quest.objectives.at(-1).targetId, result: 'success' });
+        assert.equal(completionEvents, 1);
         assert.equal(state.worldFlags['world.festival_ready'], undefined);
     }
 });
+
+
+test('fresh focused modes route to the matching destination with the bonus active', () => {
+    const expected = {
+        'mode.supports': ['Riverside', 560, 560],
+        'mode.businesses': ['MainStreet', 1060, 650],
+        'mode.banks': ['FinancialDistrict', 640, 480],
+        'mode.partnerships': ['CivicGardens', 800, 470]
+    };
+    const { GameSession } = require('../.test-build/game/state/GameSession.js');
+    for (const [modeId, route] of Object.entries(expected)) {
+        const session = new GameSession();
+        session.resetMode(modeId);
+        assert.equal(session.state.scene, route[0]);
+        assert.deepEqual(session.state.player, { x: route[1], y: route[2] });
+        assert.equal(session.quests.status(FOCUSED_BONUS_QUESTS[modeId]), 'active');
+        assert.equal(Object.values(session.state.connections).some(Boolean), false);
+    }
+});
+
+test('full mode bonus completion is isolated from its matching main quest in either order', () => {
+    for (const [bonusFirst] of [[true], [false]]) {
+        const state = createInitialGameState('mode.full');
+        const events = new GameEventBus();
+        const quests = new QuestEngine(ALL_QUESTS, state, events);
+        const bonus = ALL_QUESTS.find((quest) => quest.id === 'quest.bonus.supports');
+        const main = ALL_QUESTS.find((quest) => quest.id === 'quest.supports');
+        assert.equal(quests.start(main.id), true);
+        assert.equal(quests.start(bonus.id), true);
+        const completeBonus = () => {
+            for (const objective of bonus.objectives) {
+                events.emit(objective.type === 'dialogue_choice'
+                    ? { type: 'dialogue_choice_selected', choiceId: objective.targetId }
+                    : { type: 'minigame_completed', minigameId: objective.targetId, result: 'success' });
+            }
+        };
+        const completeMain = () => events.emit({ type: 'minigame_completed', minigameId: main.objectives[0].targetId, result: 'success' });
+        if (bonusFirst) completeBonus(); else completeMain();
+        assert.equal(quests.status(bonus.id), bonusFirst ? 'completed' : 'active');
+        assert.equal(quests.status(main.id), bonusFirst ? 'active' : 'completed');
+        if (bonusFirst) completeMain(); else completeBonus();
+        assert.equal(quests.status(bonus.id), 'completed');
+        assert.equal(quests.status(main.id), 'completed');
+        assert.equal(state.connections.supports, true);
+        assert.equal(state.worldFlags['world.bonus.supports.complete'], true);
+    }
+});
+
+
+test('focused resume preserves legacy main progress but requires its bonus quest', () => {
+    const legacy = createInitialGameState('mode.supports');
+    legacy.questStatus['quest.supports'] = 'completed';
+    legacy.connections.supports = true;
+    legacy.scene = 'TownSquare';
+    legacy.player = { x: 560, y: 560 };
+    WorldSave.storeState(legacy);
+    const { GameSession } = require('../.test-build/game/state/GameSession.js');
+    const session = new GameSession();
+    session.setMode('mode.supports');
+    assert.equal(session.state.scene, 'Riverside');
+    assert.equal(session.quests.status('quest.supports'), 'completed');
+    assert.equal(session.state.connections.supports, true);
+    assert.equal(session.quests.status('quest.bonus.supports'), 'active');
+    assert.equal(session.focusedBonusComplete(), false);
+});
+
+test('a quest-starting dialogue choice credits that quest immediately', () => {
+    const state = createInitialGameState('mode.full');
+    const events = new GameEventBus();
+    const quests = new QuestEngine(ALL_QUESTS, state, events);
+    const dialogue = new DialogueEngine(ALL_CONVERSATIONS, ALL_CHARACTERS, state, events, quests);
+    dialogue.start('conversation.oliver');
+    dialogue.choose('choice.oliver.bonus.begin');
+    assert.equal(quests.status('quest.bonus.supports'), 'active');
+    assert.equal(quests.objectiveComplete('objective.bonus.supports.intro'), true);
+});
+
+
+test('all focused modes resume an in-progress bonus from their own slot', () => {
+    const { GameSession } = require('../.test-build/game/state/GameSession.js');
+    for (const [modeId, questId] of Object.entries(FOCUSED_BONUS_QUESTS)) {
+        const session = new GameSession();
+        session.resetMode(modeId);
+        const quest = ALL_QUESTS.find((item) => item.id === questId);
+        session.events.emit({ type: 'dialogue_choice_selected', choiceId: quest.objectives[0].targetId });
+        session.persist();
+        const resumed = new GameSession();
+        resumed.setMode(modeId);
+        assert.equal(resumed.quests.status(questId), 'active');
+        assert.equal(resumed.quests.objectiveComplete(quest.objectives[0].id), true);
+    }
+});
+
+
+test('complete character pack supplies all 15 provisional stationary NPCs', () => {
+    const runtimeCharacters = ALL_CHARACTERS.filter((character) => !character.id.startsWith('character.test.'));
+    assert.equal(runtimeCharacters.length, 15);
+    assert.ok(runtimeCharacters.every((character) => character.stationary === true));
+    assert.ok(runtimeCharacters.every((character) => character.assetStatus === 'provisional'));
+    assert.ok(runtimeCharacters.every((character) => character.assetRef?.startsWith('assets/characters/character.')));
+    assert.ok(!runtimeCharacters.some((character) => character.assetRef?.toLowerCase().includes('rejected')));
+    const biscuit = runtimeCharacters.find((character) => character.id === 'character.biscuit');
+    assert.equal(biscuit.displayWidth, 56);
+    assert.equal(biscuit.displayHeight, 56);
+});
+
+
+test('reviewed beta backgrounds use unique canonical paths and keep mismatched scenes deferred', () => {
+    assert.equal(ACTIVE_BACKGROUND_ASSETS.length, 12);
+    assert.equal(new Set(ACTIVE_BACKGROUND_ASSETS.map((asset) => asset.id)).size, 12);
+    assert.equal(new Set(ACTIVE_BACKGROUND_ASSETS.map((asset) => asset.path)).size, 12);
+    assert.ok(ACTIVE_BACKGROUND_ASSETS.every((asset) => asset.path.startsWith('assets/backgrounds/background.')));
+    assert.equal(ACTIVE_BACKGROUND_ASSETS.some((asset) => asset.id === 'background.town_square'), true);
+    assert.equal(ACTIVE_BACKGROUND_ASSETS.some((asset) => asset.id === 'background.town_hall'), false);
+});
+
 
 test('Townica Free and MAX remain modes of the existing Townica device', () => {
     const state = createInitialGameState();

@@ -10,6 +10,10 @@ export interface InteractionTarget {
     minigameId?: string;
     minigameReadyFlag?: string;
     minigameCompleteFlag?: string;
+    bonusQuestId?: string;
+    bonusMinigameId?: string;
+    bonusMinigameReadyFlag?: string;
+    bonusMinigameCompleteFlag?: string;
     isCharacter?: boolean;
     action?: () => void;
 }

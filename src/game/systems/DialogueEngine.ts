@@ -44,8 +44,8 @@ export class DialogueEngine {
     choose (choiceId: string): { node: DialogueNode | null; closed: boolean } {
         const choice = this.choices().find((item) => item.id === choiceId);
         if (!choice || !this.conversation) return { node: this.node, closed: false };
-        this.events.emit({ type: 'dialogue_choice_selected', choiceId });
         for (const effect of choice.effects ?? []) this.applyEffect(effect);
+        this.events.emit({ type: 'dialogue_choice_selected', choiceId });
         if (choice.close) {
             this.close();
             return { node: null, closed: true };
@@ -75,10 +75,10 @@ export class DialogueEngine {
             if (this.state.modeId === 'mode.full') this.quests.start('quest.festival');
             else {
                 const journeyQuest: Record<string, string> = {
-                    'mode.supports': 'quest.supports',
-                    'mode.businesses': 'quest.businesses',
-                    'mode.banks': 'quest.banks',
-                    'mode.partnerships': 'quest.partnerships'
+                    'mode.supports': 'quest.bonus.supports',
+                    'mode.businesses': 'quest.bonus.businesses',
+                    'mode.banks': 'quest.bonus.banks',
+                    'mode.partnerships': 'quest.bonus.partnerships'
                 };
                 const questId = journeyQuest[this.state.modeId];
                 if (questId) this.quests.start(questId);

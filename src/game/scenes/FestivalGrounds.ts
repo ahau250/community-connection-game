@@ -46,6 +46,13 @@ export class FestivalGrounds extends WorldScene {
     }
 
     protected override drawEnvironment (): void {
+        if (this.drawBackgroundImage()) {
+            this.add.text(this.worldWidth / 2, 35, 'FESTIVAL GROUNDS  /  THE COMMUNITY FESTIVAL IS OPEN', {
+                fontFamily: 'Trebuchet MS, sans-serif', fontSize: '17px', color: '#fff4d5', fontStyle: 'bold',
+                backgroundColor: '#263b37', padding: { x: 10, y: 6 }
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(50);
+            return;
+        }
         const ground = this.add.graphics();
         ground.fillStyle(0x527e62).fillRect(0, 0, this.worldWidth, this.worldHeight);
         ground.fillStyle(0xc8ad7b).fillRect(0, 500, this.worldWidth, 120);
@@ -60,6 +67,17 @@ export class FestivalGrounds extends WorldScene {
     }
 
     protected override drawObjects (): void {
+        if (this.textures.exists('background.festival_grounds')) {
+            this.addObstacle({ x: 660, y: 25, width: 280, height: 180 });
+            this.addObstacle({ x: 125, y: 70, width: 310, height: 190 });
+            this.addObstacle({ x: 1160, y: 70, width: 315, height: 190 });
+            this.addObstacle({ x: 155, y: 680, width: 370, height: 235 });
+            this.addObstacle({ x: 1040, y: 690, width: 430, height: 235 });
+            this.addObstacle({ x: 690, y: 445, width: 220, height: 170 });
+            this.addObstacle({ x: 360, y: 690, width: 205, height: 175 });
+            this.addObstacle({ x: 980, y: 690, width: 110, height: 175 });
+            return;
+        }
         const objects = this.add.graphics();
         objects.fillStyle(0x594b3d).fillRect(640, 120, 320, 130);
         objects.fillStyle(0xd41e3d).fillTriangle(600, 120, 1000, 120, 800, 40);
@@ -100,11 +118,18 @@ export class FestivalGrounds extends WorldScene {
         for (const guest of FESTIVAL_GUESTS) {
             const character = ALL_CHARACTERS.find((item) => item.id === guest.characterId);
             if (!character) continue;
-            const guestGraphic = this.add.graphics();
-            guestGraphic.fillStyle(0x263b37).fillRect(guest.x - 20, guest.y + 1, 40, 7);
-            guestGraphic.fillStyle(0xe4c89e).fillRect(guest.x - 16, guest.y - 44, 32, 18);
-            guestGraphic.fillStyle(0x78a4a0).fillRect(guest.x - 22, guest.y - 25, 44, 28);
-            this.characterLayer.add(guestGraphic);
+            if ((character.assetStatus === 'approved' || character.assetStatus === 'provisional')
+                && character.assetRef && this.textures.exists(character.id)) {
+                this.characterLayer.add(this.add.image(guest.x, guest.y, character.id)
+                    .setOrigin(0.5, 1)
+                    .setDisplaySize(character.displayWidth ?? 64, character.displayHeight ?? 96));
+            } else {
+                const guestGraphic = this.add.graphics();
+                guestGraphic.fillStyle(0x263b37).fillRect(guest.x - 20, guest.y + 1, 40, 7);
+                guestGraphic.fillStyle(0xe4c89e).fillRect(guest.x - 16, guest.y - 44, 32, 18);
+                guestGraphic.fillStyle(0x78a4a0).fillRect(guest.x - 22, guest.y - 25, 44, 28);
+                this.characterLayer.add(guestGraphic);
+            }
             const name = this.add.text(guest.x, guest.y + 19, character.interactionLabel, {
                 fontFamily: 'Trebuchet MS, sans-serif', fontSize: '12px', color: '#fff4d5', backgroundColor: '#263b37', padding: { x: 5, y: 3 }
             }).setOrigin(0.5, 0);

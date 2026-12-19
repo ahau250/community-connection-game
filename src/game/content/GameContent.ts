@@ -35,8 +35,10 @@ export interface CharacterDefinition {
     id: string;
     displayName: string;
     description?: string;
-    assetStatus: 'placeholder' | 'approved' | 'missing';
+    assetStatus: 'placeholder' | 'provisional' | 'approved' | 'missing';
     assetRef: string | null;
+    displayWidth?: number;
+    displayHeight?: number;
     locationId: string;
     x: number;
     y: number;
@@ -46,6 +48,10 @@ export interface CharacterDefinition {
     minigameId?: string;
     minigameReadyFlag?: string;
     minigameCompleteFlag?: string;
+    bonusQuestId?: string;
+    bonusMinigameId?: string;
+    bonusMinigameReadyFlag?: string;
+    bonusMinigameCompleteFlag?: string;
     locationOverrides?: Record<string, { x: number; y: number }>;
     locationOverrideFlags?: Record<string, string>;
     hideWhenWorldFlag?: string;
@@ -335,12 +341,12 @@ const CORE_CONTENT_PACKAGE: ContentPackage = {
 };
 
 export const PHASE2_CHARACTERS: CharacterDefinition[] = [
-    { id: 'character.mayor', displayName: 'Mayor Marlowe', description: 'Mayor of ACC Town and host of the first Community Festival.', assetStatus: 'placeholder', assetRef: null, locationId: 'location.town_square', x: 800, y: 470, stationary: true, interactionLabel: 'Mayor Marlowe', conversationId: 'conversation.mayor' },
-    { id: 'character.eleanor', displayName: 'Eleanor Whitcomb', description: 'A Riverside resident looking for a local bakery.', assetStatus: 'placeholder', assetRef: null, locationId: 'location.riverside', x: 800, y: 560, stationary: true, interactionLabel: 'Eleanor Whitcomb', conversationId: 'conversation.eleanor', minigameId: 'minigame.townica_categories', minigameReadyFlag: 'world.phase2.townica_ready' },
-    { id: 'character.nina', displayName: 'Nina Parker', description: 'Owner of Willow Cupcakery, exploring customer interest in business websites.', assetStatus: 'placeholder', assetRef: null, locationId: 'location.willow_cupcakery', x: 480, y: 360, stationary: true, interactionLabel: 'Nina Parker', conversationId: 'conversation.nina', minigameId: 'minigame.market_evidence', minigameReadyFlag: 'world.phase2.market_ready' },
-    { id: 'character.devon', displayName: 'Devon Brooks', description: 'President of Harbor Community Bank.', assetStatus: 'placeholder', assetRef: null, locationId: 'location.financial_district', x: 820, y: 340, stationary: true, interactionLabel: 'Devon Brooks', conversationId: 'conversation.devon', minigameId: 'minigame.prospect_match', minigameReadyFlag: 'world.phase2.prospect_ready' },
-    { id: 'character.sarah', displayName: 'Sarah Vale', description: 'Director of the Chamber of Commerce.', assetStatus: 'placeholder', assetRef: null, locationId: 'location.chamber_house', x: 500, y: 350, stationary: true, interactionLabel: 'Sarah Vale', conversationId: 'conversation.sarah', minigameId: 'minigame.festival_match', minigameReadyFlag: 'world.phase2.festival_match_ready' },
-    { id: 'character.grace', displayName: 'Grace Willow', description: 'A nonprofit organizer who shares stories of community contributions.', assetStatus: 'placeholder', assetRef: null, locationId: 'location.giving_house', x: 500, y: 350, stationary: true, interactionLabel: 'Grace Willow', conversationId: 'conversation.grace' }
+    { id: 'character.mayor', displayName: 'Mayor Marlowe', description: 'Mayor of ACC Town and host of the first Community Festival.', assetStatus: 'provisional', assetRef: 'assets/characters/character.mayor.png', locationId: 'location.town_square', x: 1000, y: 500, stationary: true, interactionLabel: 'Mayor Marlowe', conversationId: 'conversation.mayor' },
+    { id: 'character.eleanor', displayName: 'Eleanor Whitcomb', description: 'A Riverside resident looking for a local bakery.', assetStatus: 'provisional', assetRef: 'assets/characters/character.eleanor.png', locationId: 'location.riverside', x: 650, y: 560, stationary: true, interactionLabel: 'Eleanor Whitcomb', conversationId: 'conversation.eleanor', minigameId: 'minigame.townica_categories', minigameReadyFlag: 'world.phase2.townica_ready' },
+    { id: 'character.nina', displayName: 'Nina Parker', description: 'Owner of Willow Cupcakery, exploring customer interest in business websites.', assetStatus: 'provisional', assetRef: 'assets/characters/character.nina.png', locationId: 'location.willow_cupcakery', x: 480, y: 360, stationary: true, interactionLabel: 'Nina Parker', conversationId: 'conversation.nina', minigameId: 'minigame.market_evidence', minigameReadyFlag: 'world.phase2.market_ready' },
+    { id: 'character.devon', displayName: 'Devon Brooks', description: 'President of Harbor Community Bank.', assetStatus: 'provisional', assetRef: 'assets/characters/character.devon.png', locationId: 'location.financial_district', x: 820, y: 340, stationary: true, interactionLabel: 'Devon Brooks', conversationId: 'conversation.devon', minigameId: 'minigame.prospect_match', minigameReadyFlag: 'world.phase2.prospect_ready', bonusQuestId: 'quest.bonus.banks', bonusMinigameId: 'minigame.bonus.banks.relationship_prospect', bonusMinigameReadyFlag: 'world.bonus.banks.analysis_complete', bonusMinigameCompleteFlag: 'world.bonus.banks.complete' },
+    { id: 'character.sarah', displayName: 'Sarah Vale', description: 'Director of the Chamber of Commerce.', assetStatus: 'provisional', assetRef: 'assets/characters/character.sarah.png', locationId: 'location.chamber_house', x: 500, y: 350, stationary: true, interactionLabel: 'Sarah Vale', conversationId: 'conversation.sarah', minigameId: 'minigame.festival_match', minigameReadyFlag: 'world.phase2.festival_match_ready' },
+    { id: 'character.grace', displayName: 'Grace Willow', description: 'A nonprofit organizer who shares stories of community contributions.', assetStatus: 'provisional', assetRef: 'assets/characters/character.grace.png', locationId: 'location.giving_house', x: 500, y: 440, stationary: true, interactionLabel: 'Grace Willow', conversationId: 'conversation.grace', bonusQuestId: 'quest.bonus.partnerships', bonusMinigameId: 'minigame.bonus.partnerships.giving_story', bonusMinigameReadyFlag: 'world.bonus.partnerships.data_complete', bonusMinigameCompleteFlag: 'world.bonus.partnerships.complete' }
 ];
 
 export const PHASE2_MINIGAMES: MinigameDefinition[] = [
@@ -403,6 +409,7 @@ export const PHASE2_CONVERSATIONS: ConversationDefinition[] = [
             'node.devon.intro': { id: 'node.devon.intro', characterId: 'character.devon', text: `I’m President of Harbor Community Bank. We want to build relationships with ${COMMUNITY_ROLE_LABELS.businesses}. Can you help identify a potential prospect?`, choices: [
                 { id: 'choice.devon.prospect', text: 'Identify a fictional prospect.', effects: [{ type: 'start_quest', questId: 'quest.banks' }, { type: 'set_world_flag', flagId: 'world.phase2.prospect_ready', value: true }], close: true }
             ] },
+            'node.devon.bonus_complete': { id: 'node.devon.bonus_complete', characterId: 'character.devon', text: 'Willow Cupcakery may be worth a relationship conversation. This fictional record is not a credit decision, approval, or guarantee.', conditions: [{ type: 'quest_completed', id: 'quest.bonus.banks' }], choices: [{ id: 'choice.devon.bonus_complete', text: 'Keep the distinction clear.', close: true }] },
             'node.devon.after': { id: 'node.devon.after', characterId: 'character.devon', text: `Nina’s business looks worth getting to know. I’ll introduce her to ${COMMUNITY_ROLE_LABELS.banks} and share Sprocket as a resource for structuring an owner interview.`, conditions: [{ type: 'quest_completed', id: 'quest.banks' }], choices: [{ id: 'choice.devon.done', text: 'Keep exploring.', close: true }] }
         }
     },
@@ -421,6 +428,7 @@ export const PHASE2_CONVERSATIONS: ConversationDefinition[] = [
         id: 'conversation.grace', startNodeId: 'node.grace.intro',
         nodes: {
             'node.grace.intro': { id: 'node.grace.intro', characterId: 'character.grace', text: 'I use Giving Stories to help people discover businesses that support community initiatives.', choices: [{ id: 'choice.grace.stories', text: 'Explore the community stories.', effects: [{ type: 'set_world_flag', flagId: 'world.phase2.festival_match_ready', value: true }], close: true }] },
+            'node.grace.bonus_complete': { id: 'node.grace.bonus_complete', characterId: 'character.grace', text: 'Kai’s project now connects local interview context, illustrative market questions, and a community story. The pieces support further conversation without claiming an outcome.', conditions: [{ type: 'quest_completed', id: 'quest.bonus.partnerships' }], choices: [{ id: 'choice.grace.bonus_complete', text: 'The project is connected.', close: true }] },
             'node.grace.after': { id: 'node.grace.after', characterId: 'character.grace', text: 'Petal & Pine’s Growing Something Beautiful story shows how a business supported Riverside Community Garden.', conditions: [{ type: 'quest_completed', id: 'quest.partnerships' }], choices: [{ id: 'choice.grace.done', text: 'Keep exploring.', close: true }] }
         }
     }
@@ -473,6 +481,13 @@ export const BOROUGH_MAIN_QUESTS = {
     MainStreet: 'quest.businesses',
     FinancialDistrict: 'quest.banks',
     CivicGardens: 'quest.partnerships'
+} as const;
+
+export const FOCUSED_BONUS_QUESTS = {
+    'mode.supports': 'quest.bonus.supports',
+    'mode.businesses': 'quest.bonus.businesses',
+    'mode.banks': 'quest.bonus.banks',
+    'mode.partnerships': 'quest.bonus.partnerships'
 } as const;
 
 export function validateContent (

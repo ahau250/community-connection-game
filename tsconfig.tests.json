@@ -17,6 +17,7 @@
         "src/game/content/GameContent.ts",
             "src/game/content/ProductExperienceContent.ts",
             "src/game/content/FestivalContent.ts",
+            "src/game/content/BackgroundAssets.ts",
         "src/game/systems/GameEvents.ts",
         "src/game/systems/QuestEngine.ts",
         "src/game/systems/DialogueEngine.ts",

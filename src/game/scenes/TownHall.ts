@@ -71,9 +71,12 @@ export class TownHall extends WorldScene {
         });
         this.objectLayer.add(progress);
         this.objectLayer.add(boroughLabels);
-        this.addObstacle({ x: 355, y: 145, width: 250, height: 78 });
+        this.addObstacle({ x: 355, y: 145, width: 250, height: 120 });
         this.addObstacle({ x: 110, y: 425, width: 190, height: 70 });
         this.addObstacle({ x: 670, y: 275, width: 210, height: 170 });
+        this.addObstacle({ x: 310, y: 320, width: 340, height: 72 });
+        this.addObstacle({ x: 640, y: 220, width: 230, height: 46 });
+        this.addObstacle({ x: 650, y: 485, width: 140, height: 52 });
     }
 
     protected override registerInteractions (): void {
@@ -84,20 +87,20 @@ export class TownHall extends WorldScene {
             action: () => this.scene.start('TownSquare', { spawn: 'center' })
         });
         this.addInteraction({
-            x: 775, y: 455, id: 'object.town_hall.progress_board', label: 'Festival progress board',
+            x: 770, y: 565, id: 'object.town_hall.progress_board', label: 'Festival progress board',
             action: () => this.showFeedback('FESTIVAL PROGRESS', getCommunityProgress(gameSession.quests)
                 .map((borough) => `${borough.id}: ${borough.status}`).join('\n'))
         });
         this.addInteraction({
-            x: 480, y: 300, id: 'object.town_hall.journal', label: 'Community journal',
+            x: 480, y: 410, id: 'object.town_hall.journal', label: 'Community journal',
             action: () => this.openJournal()
         });
         this.addInteraction({
-            x: 180, y: 465, id: 'object.town_hall.tool_cabinet', label: 'Tool cabinet',
+            x: 180, y: 520, id: 'object.town_hall.tool_cabinet', label: 'Tool cabinet',
             action: () => this.openUtilityBelt()
         });
         this.addInteraction({
-            x: 740, y: 250, id: 'object.town_hall.trophy_shelf', label: 'Trophy shelf',
+            x: 900, y: 565, id: 'object.town_hall.trophy_shelf', label: 'Trophy shelf',
             action: () => {
                 const unlocked = ALL_ACHIEVEMENTS.filter((item) => gameSession.state.achievements.includes(item.id));
                 this.showFeedback('ACHIEVEMENTS', unlocked.length

@@ -14,6 +14,9 @@ export class MainMenu extends Scene
     create ()
     {
         this.cameras.main.setBackgroundColor('#1e3530');
+        if (this.textures.exists('background.main_menu')) {
+            this.add.image(480, 320, 'background.main_menu').setDisplaySize(960, 640);
+        } else {
         const art = this.add.graphics();
         art.fillStyle(0x24483d).fillRect(0, 0, 960, 640);
         art.fillStyle(0x315747).fillRect(0, 355, 960, 285);
@@ -25,6 +28,7 @@ export class MainMenu extends Scene
         art.fillStyle(0x76a66d).fillRect(784, 270, 114, 55);
         art.fillStyle(0xefd08a).fillRect(460, 319, 40, 74);
         art.fillStyle(0x24483d).fillRect(450, 302, 60, 22);
+        }
 
         this.add.text(480, 132, 'ACC TOWN', {
             fontFamily: 'Georgia, serif', fontSize: '64px', color: '#fff1c9',
@@ -99,7 +103,7 @@ export class MainMenu extends Scene
             this.showModeConfirmation(modeId);
         } else {
             gameSession.resetMode(modeId);
-            this.scene.start('TownSquare', { spawn: 'center' });
+            this.scene.start(gameSession.state.scene, { x: gameSession.state.player.x, y: gameSession.state.player.y });
         }
     }
 
@@ -137,12 +141,12 @@ export class MainMenu extends Scene
         reset.on('pointerdown', () => {
             close();
             gameSession.resetMode(modeId);
-            this.scene.start('TownSquare', { spawn: 'center' });
+            this.scene.start(gameSession.state.scene, { x: gameSession.state.player.x, y: gameSession.state.player.y });
         });
         resetLabel.on('pointerdown', () => {
             close();
             gameSession.resetMode(modeId);
-            this.scene.start('TownSquare', { spawn: 'center' });
+            this.scene.start(gameSession.state.scene, { x: gameSession.state.player.x, y: gameSession.state.player.y });
         });
     }
 }

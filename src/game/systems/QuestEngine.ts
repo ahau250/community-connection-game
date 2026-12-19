@@ -1,4 +1,4 @@
-import type { QuestDefinition, QuestObjectiveDefinition } from '../content/GameContent';
+import { FOCUSED_BONUS_QUESTS, type QuestDefinition, type QuestObjectiveDefinition } from '../content/GameContent';
 import type { GameState, QuestStatus } from '../state/GameState';
 import { GameEventBus, type GameEvent } from './GameEvents';
 
@@ -85,7 +85,7 @@ export class QuestEngine {
         if (target === null) return;
 
         for (const quest of this.definitions) {
-            if (this.status(quest.id) !== 'active') continue;
+            if (!this.isQuestAvailableInMode(quest.id) || this.status(quest.id) !== 'active') continue;
             for (const objective of quest.objectives) {
                 if (this.objectiveComplete(objective.id)) continue;
                 if (OBJECTIVE_EVENT[objective.type] !== event.type) continue;
@@ -112,6 +112,7 @@ export class QuestEngine {
                 this.events.emit({ type: 'quest_completed', questId: quest.id });
 
                 if (this.state.modeId === 'mode.full'
+                    && !this.state.worldFlags['world.festival_ready']
                     && this.state.connections.supports
                     && this.state.connections.businesses
                     && this.state.connections.banks
@@ -120,14 +121,8 @@ export class QuestEngine {
                     this.events.emit({ type: 'festival_ready' });
                     this.events.emit({ type: 'world_flag_changed', flagId: 'world.festival_ready', value: true });
                 } else if (this.state.modeId !== 'mode.full') {
-                    const focusedMatches: Record<string, 'supports' | 'businesses' | 'banks' | 'partnerships'> = {
-                        'mode.supports': 'supports',
-                        'mode.businesses': 'businesses',
-                        'mode.banks': 'banks',
-                        'mode.partnerships': 'partnerships'
-                    };
-                    const boroughId = focusedMatches[this.state.modeId];
-                    if (boroughId && this.state.connections[boroughId]) {
+                    const focusedQuestId = FOCUSED_BONUS_QUESTS[this.state.modeId];
+                    if (quest.id === focusedQuestId) {
                         this.events.emit({ type: 'journey_complete', modeId: this.state.modeId });
                     }
                 }
@@ -139,7 +134,7 @@ export class QuestEngine {
     refreshAvailability (): void {
         for (const quest of this.definitions) {
             if (!this.isQuestAvailableInMode(quest.id)) {
-                this.state.questStatus[quest.id] = 'locked';
+                if (this.state.questStatus[quest.id] === undefined) this.state.questStatus[quest.id] = 'locked';
                 continue;
             }
             if (this.status(quest.id) === 'completed' || this.status(quest.id) === 'active') continue;
@@ -150,13 +145,7 @@ export class QuestEngine {
 
     private isQuestAvailableInMode (questId: string): boolean {
         if (this.state.modeId === 'mode.full') return true;
-        const focusedQuest: Record<string, string> = {
-            'mode.supports': 'quest.supports',
-            'mode.businesses': 'quest.businesses',
-            'mode.banks': 'quest.banks',
-            'mode.partnerships': 'quest.partnerships'
-        };
-        return focusedQuest[this.state.modeId] === questId;
+        return FOCUSED_BONUS_QUESTS[this.state.modeId] === questId;
     }
 
     private grantRewards (rewardIds: string[]): void {
